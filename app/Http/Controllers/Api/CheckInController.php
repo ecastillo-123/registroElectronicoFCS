@@ -72,7 +72,7 @@ class CheckInController extends Controller
 
         if (! $user->employee) {
             throw ValidationException::withMessages([
-                'tipo' => ['El usuario no tiene empleado asignado.'],
+                'tipo' => ['El usuario no tiene colaborador asignado.'],
             ]);
         }
 
@@ -80,14 +80,15 @@ class CheckInController extends Controller
 
         if (! $employee->activo) {
             throw ValidationException::withMessages([
-                'tipo' => ['El empleado está dado de baja.'],
+                'tipo' => ['El colaborador está dado de baja.'],
             ]);
         }
 
         $device = $this->resolveDevice($user, $data['device'] ?? []);
+        $fechaDispositivo = $this->normalizarFechaDispositivo($data['fecha_dispositivo'] ?? null);
 
-        $checkIn = AuditService::withoutGenericEvents(function () use ($employee, $user, $device, $data) {
-            $checkIn = DB::transaction(function () use ($employee, $user, $device, $data) {
+        $checkIn = AuditService::withoutGenericEvents(function () use ($employee, $user, $device, $data, $fechaDispositivo) {
+            $checkIn = DB::transaction(function () use ($employee, $user, $device, $data, $fechaDispositivo) {
                 return $this->geofence->registrar(
                     employee: $employee,
                     userId: $user->id,
@@ -96,7 +97,7 @@ class CheckInController extends Controller
                     lat: (float) $data['lat'],
                     lng: (float) $data['lng'],
                     precisionMetros: isset($data['precision_metros']) ? (float) $data['precision_metros'] : null,
-                    fechaDispositivo: $data['fecha_dispositivo'] ?? null,
+                    fechaDispositivo: $fechaDispositivo,
                 );
             });
 
@@ -198,7 +199,7 @@ class CheckInController extends Controller
 
         if (! $user->employee) {
             throw ValidationException::withMessages([
-                'tipo' => ['El usuario no tiene empleado asignado.'],
+                'tipo' => ['El usuario no tiene colaborador asignado.'],
             ]);
         }
 
@@ -206,14 +207,16 @@ class CheckInController extends Controller
 
         if (! $employee->activo) {
             throw ValidationException::withMessages([
-                'tipo' => ['El empleado está dado de baja.'],
+                'tipo' => ['El colaborador está dado de baja.'],
             ]);
         }
 
         $device = $this->resolveDevice($user, $data['device'] ?? []);
+        $fechaDispositivo = $this->normalizarFechaDispositivo($data['fecha_dispositivo'] ?? null);
+        $fechaPendiente = $this->normalizarFechaDispositivo($data['pending_checkin_datetime']);
 
-        $checkIn = AuditService::withoutGenericEvents(function () use ($employee, $user, $device, $data) {
-            $checkIn = DB::transaction(function () use ($employee, $user, $device, $data) {
+        $checkIn = AuditService::withoutGenericEvents(function () use ($employee, $user, $device, $data, $fechaDispositivo, $fechaPendiente) {
+            $checkIn = DB::transaction(function () use ($employee, $user, $device, $data, $fechaDispositivo) {
                 return $this->geofence->registrar(
                     employee: $employee,
                     userId: $user->id,
@@ -222,19 +225,19 @@ class CheckInController extends Controller
                     lat: (float) $data['lat'],
                     lng: (float) $data['lng'],
                     precisionMetros: isset($data['precision_metros']) ? (float) $data['precision_metros'] : null,
-                    fechaDispositivo: $data['fecha_dispositivo'] ?? null,
+                    fechaDispositivo: $fechaDispositivo,
                 );
             });
 
             $checkIn->clasificacion_horario = ClasificadorHorario::clasificar(
                 $employee,
-                Carbon::parse($data['pending_checkin_datetime']),
+                $fechaPendiente,
                 $checkIn->tipo,
             );
 
             $checkIn->checkin_type = $data['checkin_type'];
             $checkIn->sync_status = CheckIn::SYNC_STATUS_PENDIENTE;
-            $checkIn->pending_checkin_datetime = $data['pending_checkin_datetime'];
+            $checkIn->pending_checkin_datetime = $fechaPendiente;
             $checkIn->synced_at = now();
             $checkIn->client_uuid = $data['client_uuid'];
             $checkIn->save();
@@ -292,6 +295,21 @@ class CheckInController extends Controller
                 'activo' => true,
             ]
         );
+    }
+
+    /**
+     * Normaliza un timestamp enviado por el dispositivo a la zona horaria de la aplicación.
+     *
+     * La app móvil envía estos valores con `Date#toISOString()`, es decir UTC con sufijo "Z".
+     * Eloquent persiste el reloj tal cual, por lo que un valor UTC se guardaba sin convertir y
+     * luego se leía como hora local, quedando con horas de diferencia respecto a `created_at`
+     * y clasificando mal el horario. Se convierte aquí, en la frontera de entrada.
+     */
+    private function normalizarFechaDispositivo(?string $value): ?Carbon
+    {
+        return $value === null
+            ? null
+            : Carbon::parse($value)->setTimezone(config('app.timezone'));
     }
 
     private function mensaje(CheckIn $checkIn): string

@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cooptime
+      POSTGRES_PASSWORD: cooptime
+      POSTGRES_DB: cooptime
+    ports:
+      - "5432:5432"
+    volumes:
+      - cooptime_pg:/var/lib/postgresql/data
+volumes:
+  cooptime_pg:

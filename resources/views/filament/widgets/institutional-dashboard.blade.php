@@ -1,13 +1,12 @@
 <div class="socap-dashboard">
     <section class="socap-hero">
-        <div>
-            <p class="socap-kicker">Control · Trazabilidad · Evidencia · Auditoría</p>
-            <h1>Bienvenido, {{ $userName }}</h1>
-            <p>Panel institucional de control de jornada y cumplimiento.</p>
+        <div class="socap-hero-main">
+            <h1>Bienvenido (a), {{ $userName }}</h1>
+            <p class="socap-hero-panel">Panel institucional de control de jornada y cumplimiento</p>
         </div>
-        <div class="socap-hero-meta">
-            <span>{{ ucfirst($userRole) }}</span>
-            <strong>{{ now()->translatedFormat('l, d \d\e F \d\e Y') }}</strong>
+        <div class="socap-hero-aside">
+            <p class="socap-hero-quote">La cooperación se sostiene en la confianza: el registro electrónico de la jornada la convierte en evidencia compartida.</p>
+            <time class="socap-hero-date">{{ now()->translatedFormat('l, d \d\e F \d\e Y') }}</time>
         </div>
     </section>
 
@@ -41,7 +40,7 @@
             <div class="socap-panel-heading"><div><h2>Últimos registros</h2><p>Actividad de jornada más reciente</p></div><span class="socap-panel-mark">03</span></div>
             <div class="socap-record-list">
                 @forelse ($latestCheckIns as $checkIn)
-                    <div class="socap-record"><time>{{ $checkIn->created_at?->format('H:i') }}</time><div><b>{{ $checkIn->employee?->nombre_completo ?? 'Empleado sin asignar' }}</b><small>{{ $checkIn->workCenter?->nombre ?? 'Sin centro' }}</small></div><span class="socap-pill is-{{ $checkIn->tipo === 'entrada' ? 'ok' : 'info' }}">{{ ucfirst($checkIn->tipo) }}</span></div>
+                    <div class="socap-record"><time>{{ $checkIn->created_at?->format('H:i') }}</time><div><b>{{ $checkIn->employee?->nombre_completo ?? 'Colaborador sin asignar' }}</b><small>{{ $checkIn->workCenter?->nombre ?? 'Sin centro' }}</small></div><span class="socap-pill is-{{ $checkIn->tipo === 'entrada' ? 'ok' : 'info' }}">{{ ucfirst($checkIn->tipo) }}</span></div>
                 @empty
                     <div class="socap-empty"><strong>Aún no hay registros</strong><span>Los nuevos registros aparecerán aquí.</span></div>
                 @endforelse
@@ -50,8 +49,8 @@
     </section>
 
     <section class="socap-grid socap-grid-secondary">
-        <article class="socap-panel socap-table-panel"><div class="socap-panel-heading"><div><h2>Incidencias y autorizaciones</h2><p>Bandeja de seguimiento</p></div><a class="socap-link" href="{{ route('filament.admin.resources.incidents.index') }}">Ver todo</a></div><div class="socap-table-wrap"><table><thead><tr><th>Empleado</th><th>Tipo</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>@forelse ($latestIncidents as $incident)<tr><td>{{ $incident->employee?->nombre_completo ?? '—' }}</td><td>{{ ucfirst(str_replace('_', ' ', $incident->tipo)) }}</td><td><span class="socap-pill is-{{ $incident->estado === 'aprobado' ? 'ok' : ($incident->estado === 'pendiente' ? 'warn' : 'danger') }}">{{ ucfirst($incident->estado) }}</span></td><td>{{ $incident->created_at?->format('d/m/Y') }}</td></tr>@empty<tr><td colspan="4" class="socap-table-empty">No hay incidencias registradas.</td></tr>@endforelse</tbody></table></div></article>
-        <article class="socap-panel socap-table-panel"><div class="socap-panel-heading"><div><h2>Correcciones con trazabilidad</h2><p>El registro original nunca se elimina</p></div><a class="socap-link" href="{{ route('filament.admin.resources.correction-requests.index') }}">Ver todo</a></div><div class="socap-correction-note">Cada autorización conserva motivo, usuario, fecha y valor propuesto como un efecto separado.</div><div class="socap-table-wrap"><table><thead><tr><th>Empleado</th><th>Tipo</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>@forelse ($latestCorrections as $correction)<tr><td>{{ $correction->employee?->nombre_completo ?? '—' }}</td><td>{{ ucfirst($correction->tipo_propuesto) }}</td><td><span class="socap-pill is-{{ $correction->estado === 'aprobado' ? 'ok' : ($correction->estado === 'pendiente' ? 'warn' : 'danger') }}">{{ ucfirst($correction->estado) }}</span></td><td>{{ $correction->created_at?->format('d/m/Y') }}</td></tr>@empty<tr><td colspan="4" class="socap-table-empty">No hay solicitudes de corrección.</td></tr>@endforelse</tbody></table></div></article>
+        <article class="socap-panel socap-table-panel"><div class="socap-panel-heading"><div><h2>Incidencias y autorizaciones</h2><p>Bandeja de seguimiento</p></div><a class="socap-link" href="{{ route('filament.admin.resources.incidents.index') }}">Ver todo</a></div><div class="socap-table-wrap"><table><thead><tr><th>Colaborador</th><th>Tipo</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>@forelse ($latestIncidents as $incident)<tr><td>{{ $incident->employee?->nombre_completo ?? '—' }}</td><td>{{ ucfirst(str_replace('_', ' ', $incident->tipo)) }}</td><td><span class="socap-pill is-{{ $incident->estado === 'aprobado' ? 'ok' : ($incident->estado === 'pendiente' ? 'warn' : 'danger') }}">{{ ucfirst($incident->estado) }}</span></td><td>{{ $incident->created_at?->format('d/m/Y') }}</td></tr>@empty<tr><td colspan="4" class="socap-table-empty">No hay incidencias registradas.</td></tr>@endforelse</tbody></table></div></article>
+        <article class="socap-panel socap-table-panel"><div class="socap-panel-heading"><div><h2>Correcciones con trazabilidad</h2><p>El registro original nunca se elimina</p></div><a class="socap-link" href="{{ route('filament.admin.resources.correction-requests.index') }}">Ver todo</a></div><div class="socap-correction-note">Cada autorización conserva motivo, usuario, fecha y valor propuesto como un efecto separado.</div><div class="socap-table-wrap"><table><thead><tr><th>Colaborador</th><th>Tipo</th><th>Estado</th><th>Fecha</th></tr></thead><tbody>@forelse ($latestCorrections as $correction)<tr><td>{{ $correction->employee?->nombre_completo ?? '—' }}</td><td>{{ ucfirst($correction->tipo_propuesto) }}</td><td><span class="socap-pill is-{{ $correction->estado === 'aprobado' ? 'ok' : ($correction->estado === 'pendiente' ? 'warn' : 'danger') }}">{{ ucfirst($correction->estado) }}</span></td><td>{{ $correction->created_at?->format('d/m/Y') }}</td></tr>@empty<tr><td colspan="4" class="socap-table-empty">No hay solicitudes de corrección.</td></tr>@endforelse</tbody></table></div></article>
     </section>
 
     <footer class="socap-footnote"><b>Arquitectura de evidencia:</b> el registro original se conserva; cualquier corrección genera un evento de trazabilidad con usuario, fecha, motivo y autorización.</footer>

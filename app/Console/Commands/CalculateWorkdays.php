@@ -8,8 +8,8 @@ use Illuminate\Console\Command;
 
 class CalculateWorkdays extends Command
 {
-    protected $signature = 'workday:calculate {--date= : Fecha YYYY-MM-DD} {--employee= : ID del empleado}';
-    protected $description = 'Calcula y persiste la jornada diaria de los empleados';
+    protected $signature = 'workday:calculate {--date= : Fecha YYYY-MM-DD} {--employee= : ID del colaborador}';
+    protected $description = 'Calcula y persiste la jornada diaria de los colaboradores';
 
     public function handle(WorkdayEngine $engine): int
     {
@@ -18,7 +18,7 @@ class CalculateWorkdays extends Command
         foreach ($employees as $employee) {
             $engine->persist($employee, now()->parse($date));
         }
-        $this->info("Se calcularon {$employees->count()} empleados para {$date}.");
+        $this->info("Se calcularon {$employees->count()} colaboradores para {$date}.");
         return self::SUCCESS;
     }
 }

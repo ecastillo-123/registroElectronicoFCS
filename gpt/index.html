@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOCAP | Gestión y Registro Electrónico de Jornada</title>
+<style>
+:root{
+  --navy:#073763; --blue:#1479e9; --blue2:#0b5fc1; --green:#16a36b;
+  --amber:#f59e0b; --red:#dc3545; --bg:#f4f7fb; --text:#19324d;
+  --muted:#718096; --card:#fff; --border:#e3eaf2; --shadow:0 8px 28px rgba(20,52,85,.08);
+}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}.app{display:flex;min-height:100vh}
+.sidebar{width:245px;background:linear-gradient(180deg,#063a68,#052b4e);color:white;padding:18px 12px;position:fixed;top:0;bottom:0;left:0;z-index:5}
+.brand{display:flex;gap:10px;align-items:center;padding:6px 10px 20px;border-bottom:1px solid rgba(255,255,255,.13)}
+.logo{width:38px;height:38px;border-radius:11px;background:#18a66d;display:grid;place-items:center;font-weight:800}
+.brand b{font-size:23px}.brand small{display:block;color:#bcd5eb;font-size:10px}
+nav{margin-top:18px}.nav{padding:11px 13px;border-radius:9px;margin:4px 0;color:#dceaf6;cursor:pointer;display:flex;gap:11px;align-items:center}
+.nav:hover,.nav.active{background:#1479e9;color:white}.nav span:first-child{width:22px;text-align:center}
+.main{margin-left:245px;width:calc(100% - 245px)}
+.top{height:66px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 28px;position:sticky;top:0;z-index:4}
+.top-title{font-weight:750}.top small{color:var(--muted)}.user{display:flex;align-items:center;gap:10px}.avatar{width:36px;height:36px;border-radius:50%;background:#e8f2ff;color:#1764b0;display:grid;place-items:center;font-weight:700}
+.content{padding:25px 28px}.hero{background:linear-gradient(110deg,#0a4679,#116bb4);color:white;border-radius:14px;padding:25px 28px;display:flex;justify-content:space-between;align-items:center;box-shadow:var(--shadow)}
+.hero h1{margin:0 0 7px;font-size:26px}.hero p{margin:0;color:#dceeff}.hero .quote{font-size:16px;font-style:italic;max-width:370px;text-align:right}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:15px;margin:18px 0}.card{background:var(--card);border:1px solid var(--border);border-radius:13px;box-shadow:var(--shadow)}.kpi{padding:18px}.kpi .label{color:var(--muted);font-size:12px}.kpi .value{font-size:25px;font-weight:800;margin:5px 0}.ok{color:var(--green)}.warn{color:var(--amber)}.danger{color:var(--red)}
+.grid{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:18px}.panel{padding:19px}.panel h3{margin:0 0 15px;font-size:16px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.table{width:100%;border-collapse:collapse;font-size:12px}.table th,.table td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left}.table th{color:var(--muted);font-weight:700}.status{padding:4px 8px;border-radius:999px;font-size:10px;font-weight:700}.status.ok{background:#e7f7ef}.status.warn{background:#fff5dd}.status.danger{background:#ffe9ec}.status.info{background:#e8f2ff;color:#1764b0}
+.btn{border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-weight:700}.primary{background:var(--blue);color:white}.secondary{background:#eef4fa;color:#24577f}.dangerBtn{background:#ffe8eb;color:#b42335}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:15px}.toolbar input,.toolbar select{border:1px solid var(--border);padding:9px 11px;border-radius:8px;background:white}
+.view{display:none}.view.active{display:block}.back{color:var(--blue);cursor:pointer;font-weight:700;margin-bottom:15px}
+.timeline{border-left:3px solid #dbe9f7;margin:10px 0 0 12px;padding-left:23px}.event{position:relative;margin:0 0 19px}.event:before{content:"";position:absolute;left:-32px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--blue);border:3px solid white;box-shadow:0 0 0 1px #cfe0f1}.event b{display:block}.event small{color:var(--muted)}
+.audit{font-family:ui-monospace,Consolas,monospace;font-size:11px}.audit td{vertical-align:top}.original{background:#f8fbfe;border-left:4px solid #8aa8c4}.modified{background:#fffaf0;border-left:4px solid var(--amber)}
+.exhibit{border:2px solid #1a6caa;padding:20px;border-radius:12px;background:white}.seal{display:inline-block;padding:6px 10px;background:#e7f7ef;color:#0b8052;border-radius:7px;font-weight:800;font-size:11px}
+.footer-note{margin-top:18px;padding:15px;border-radius:12px;background:#eef6ff;border:1px solid #d5e7fa;color:#27577e;font-size:12px}
+.bar{height:9px;background:#e7eef5;border-radius:10px;overflow:hidden;margin:7px 0 13px}.bar i{display:block;height:100%;background:#1479e9;border-radius:10px}
+.alert{padding:10px;border-left:4px solid var(--amber);background:#fffaf0;margin:8px 0;font-size:12px}.alert.red{border-color:var(--red);background:#fff5f6}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+@media(max-width:760px){.sidebar{width:68px}.brand div:not(.logo),.nav span:last-child{display:none}.main{margin-left:68px;width:calc(100% - 68px)}.kpis{grid-template-columns:1fr 1fr}.content{padding:16px}.hero .quote{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="logo">S</div><div><b>SOCAP</b><small>JORNADA ELECTRÓNICA</small></div></div>
+  <nav>
+    <div class="nav active" onclick="show('inicio',this)"><span>⌂</span><span>Inicio</span></div>
+    <div class="nav" onclick="show('registros',this)"><span>◷</span><span>Registros de Jornada</span></div>
+    <div class="nav" onclick="show('incidencias',this)"><span>⚠</span><span>Incidencias</span></div>
+    <div class="nav" onclick="show('correcciones',this)"><span>✎</span><span>Correcciones</span></div>
+    <div class="nav" onclick="show('vacaciones',this)"><span>▣</span><span>Vacaciones y Ausencias</span></div>
+    <div class="nav" onclick="show('reportes',this)"><span>▥</span><span>Reportes</span></div>
+    <div class="nav" onclick="show('auditoria',this)"><span>◌</span><span>Bitácora de Cambios</span></div>
+    <div class="nav" onclick="show('exhibicion',this)"><span>◉</span><span>Modo Exhibición</span></div>
+    <div class="nav" onclick="show('config',this)"><span>⚙</span><span>Configuración</span></div>
+  </nav>
+</aside>
+
+<main class="main">
+<header class="top"><div><div class="top-title">Sistema de Gestión y Registro Electrónico de la Jornada Laboral</div><small>Control · Trazabilidad · Evidencia · Auditoría</small></div><div class="user"><span>María López · RH</span><div class="avatar">ML</div></div></header>
+
+<div class="content">
+
+<section id="inicio" class="view active">
+ <div class="hero"><div><h1>Bienvenida, María López</h1><p>Panel institucional de control de jornada y cumplimiento.</p></div><div class="quote">“La organización del trabajo también es una forma de cooperar.”</div></div>
+ <div class="kpis">
+  <div class="card kpi"><div class="label">COLABORADORES</div><div class="value">128</div><small>120 activos · 8 inactivos</small></div>
+  <div class="card kpi"><div class="label">ASISTENCIAS HOY</div><div class="value ok">118</div><small>92.2% del total</small></div>
+  <div class="card kpi"><div class="label">INCIDENCIAS PENDIENTES</div><div class="value warn">6</div><small>Requieren autorización</small></div>
+  <div class="card kpi"><div class="label">HORAS EXTRAORDINARIAS</div><div class="value">48.5 h</div><small>Periodo actual</small></div>
+  <div class="card kpi"><div class="label">REGISTROS INCOMPLETOS</div><div class="value danger">3</div><small>Revisión requerida</small></div>
+ </div>
+ <div class="grid">
+  <div class="card panel"><h3>Resumen de cumplimiento</h3><b>Jornada registrada</b><div class="bar"><i style="width:92%"></i></div><small>92% de registros completos</small><br><br><b>Incidencias autorizadas</b><div class="bar"><i style="width:76%"></i></div><small>76% atendidas</small><br><br><b>Trazabilidad</b><div class="bar"><i style="width:100%"></i></div><small>100% de cambios con historial</small></div>
+  <div class="card panel"><h3>Alertas de control</h3><div class="alert red">3 registros sin salida detectada.</div><div class="alert">6 incidencias requieren autorización.</div><div class="alert">2 correcciones con evidencia pendiente.</div><button class="btn secondary" onclick="show('incidencias')">Ver incidencias</button></div>
+  <div class="card panel"><h3>Últimos registros</h3><table class="table"><tr><th>Hora</th><th>Colaborador</th><th>Tipo</th></tr><tr><td>08:01</td><td>García Pérez, Ana</td><td><span class="status ok">Entrada</span></td></tr><tr><td>13:00</td><td>García Pérez, Ana</td><td><span class="status info">Descanso</span></td></tr><tr><td>18:00</td><td>García Pérez, Ana</td><td><span class="status ok">Salida</span></td></tr><tr><td>08:15</td><td>López Ramírez, Carlos</td><td><span class="status warn">Retardo</span></td></tr></table></div>
+ </div>
+ <div class="footer-note"><b>Arquitectura de evidencia:</b> el registro original se conserva; cualquier corrección genera un nuevo evento de trazabilidad con usuario, fecha/hora, motivo, valor anterior, valor nuevo y autorización. El sistema está diseñado para generar información consultable y exhibible en modo de solo lectura.</div>
+</section>
+
+<section id="registros" class="view">
+ <div class="back" onclick="show('inicio')">← Inicio</div><div class="card panel"><h2>Registros de Jornada</h2>
+ <div class="toolbar"><input id="search" placeholder="Buscar colaborador..." oninput="filterRows()"><input type="date" value="2026-09-10"><button class="btn primary" onclick="alert('Reporte preparado para exportación.')">Exportar</button></div>
+ <table class="table" id="regTable"><tr><th>Colaborador</th><th>Puesto</th><th>Entrada</th><th>Descanso</th><th>Salida</th><th>Total</th><th>Estado</th><th></th></tr>
+ <tr><td>García Pérez, Ana</td><td>Analista</td><td>08:01</td><td>13:00–13:45</td><td>18:00</td><td>8:59</td><td><span class="status ok">Completo</span></td><td><button class="btn secondary" onclick="show('detalle')">Detalle</button></td></tr>
+ <tr><td>López Ramírez, Carlos</td><td>Auxiliar</td><td>08:15</td><td>13:00–13:30</td><td>—</td><td>—</td><td><span class="status warn">Pendiente</span></td><td><button class="btn secondary" onclick="show('detalle')">Detalle</button></td></tr>
+ <tr><td>Martínez Silva, Laura</td><td>Coordinador</td><td>08:00</td><td>13:10–13:50</td><td>17:45</td><td>8:45</td><td><span class="status ok">Completo</span></td><td><button class="btn secondary" onclick="show('detalle')">Detalle</button></td></tr>
+ </table></div>
+</section>
+
+<section id="detalle" class="view">
+ <div class="back" onclick="show('registros')">← Registros</div>
+ <div class="two"><div class="card panel"><h2>Detalle del Registro</h2><b>García Pérez, Ana</b><p><small>Analista · Área Administrativa · ID EMP-00421</small></p>
+ <div class="timeline"><div class="event"><b>08:01 · Entrada</b><small>Dispositivo: RELOJ-03 · Registro original</small></div><div class="event"><b>13:00 · Inicio descanso</b><small>Registro original</small></div><div class="event"><b>13:45 · Regreso</b><small>Registro original</small></div><div class="event"><b>18:00 · Salida</b><small>Registro original</small></div></div></div>
+ <div class="card panel"><h3>Resumen de jornada</h3><p>Jornada ordinaria <b>8:00 h</b></p><p>Jornada efectiva <b>8:59 h</b></p><p>Tiempo extraordinario <b class="warn">0:59 h</b></p><p>Incidencias <span class="status ok">0</span></p><p>Correcciones <span class="status ok">0</span></p><button class="btn primary" onclick="show('exhibicion')">Ver expediente / exhibir</button></div></div>
+</section>
+
+<section id="incidencias" class="view"><div class="back" onclick="show('inicio')">← Inicio</div><div class="card panel"><h2>Incidencias y Autorizaciones</h2><div class="toolbar"><select><option>Todos los tipos</option><option>Retardo</option><option>Ausencia</option><option>Permiso</option><option>Falla del dispositivo</option></select><button class="btn primary" onclick="alert('Incidencia registrada con folio INC-2026-0098')">+ Nueva incidencia</button></div><table class="table"><tr><th>Folio</th><th>Fecha</th><th>Colaborador</th><th>Tipo</th><th>Motivo</th><th>Estatus</th><th>Acción</th></tr><tr><td>INC-0098</td><td>10/09/2026</td><td>López Ramírez, Carlos</td><td>Retardo</td><td>Transporte</td><td><span class="status warn">Pendiente</span></td><td><button class="btn primary" onclick="alert('Flujo de autorización iniciado')">Autorizar</button></td></tr><tr><td>INC-0097</td><td>09/09/2026</td><td>Pérez López, Claudia</td><td>Permiso</td><td>Personal</td><td><span class="status ok">Autorizada</span></td><td>Ver</td></tr></table></div></section>
+
+<section id="correcciones" class="view"><div class="back" onclick="show('inicio')">← Inicio</div><div class="card panel"><h2>Correcciones con trazabilidad</h2><p><small>Las correcciones no sustituyen ni eliminan el registro original.</small></p><table class="table audit"><tr><th>Folio</th><th>Original</th><th>Nuevo valor</th><th>Motivo</th><th>Solicitó</th><th>Autorizó</th><th>Estatus</th></tr><tr class="modified"><td>COR-0031</td><td>08:42</td><td>08:00</td><td>Falla del dispositivo</td><td>RH01</td><td>Gerente Sucursal</td><td><span class="status ok">Autorizada</span></td></tr><tr class="modified"><td>COR-0030</td><td>17:10</td><td>18:00</td><td>Comisión laboral</td><td>SUP-03</td><td>RH02</td><td><span class="status warn">En revisión</span></td></tr></table></div></section>
+
+<section id="auditoria" class="view"><div class="back" onclick="show('inicio')">← Inicio</div><div class="card panel"><h2>Bitácora de Cambios</h2><div class="toolbar"><input type="date" value="2026-09-10"><select><option>Todos los usuarios</option><option>RH01</option><option>SUP-03</option></select><button class="btn secondary">Descargar bitácora</button></div><table class="table audit"><tr><th>Fecha/hora</th><th>Usuario</th><th>Acción</th><th>Registro</th><th>Detalle</th></tr><tr><td>10/09/2026 09:14:22</td><td>RH01</td><td>CORRECCIÓN</td><td>REG-88421</td><td>Entrada 08:42 → 08:00; motivo: falla dispositivo</td></tr><tr><td>10/09/2026 09:18:04</td><td>GER-01</td><td>AUTORIZACIÓN</td><td>COR-0031</td><td>Autorización aprobada</td></tr><tr><td>10/09/2026 09:19:11</td><td>SIS-01</td><td>GENERACIÓN</td><td>EXP-2026-441</td><td>Expediente de jornada generado</td></tr></table><div class="footer-note"><b>Control de integridad:</b> cada evento debe conservar identificador único, sello temporal, usuario, acción, referencia al registro afectado y relación con el evento anterior.</div></div></section>
+
+<section id="exhibicion" class="view"><div class="back" onclick="show('inicio')">← Inicio</div><div class="card panel"><h2>Modo Exhibición · Solo lectura</h2><div class="toolbar"><input value="García Pérez, Ana"><input type="month" value="2026-09"><button class="btn primary" onclick="alert('Expediente preparado para impresión / PDF')">Generar expediente</button></div>
+<div class="exhibit"><div style="display:flex;justify-content:space-between"><div><h2>Expediente de Jornada Laboral</h2><b>García Pérez, Ana</b><br><small>ID EMP-00421 · Analista · Sucursal Centro</small></div><span class="seal">✓ INFORMACIÓN ÍNTEGRA</span></div><hr>
+<h3>Periodo: 10/09/2026</h3><table class="table"><tr><th>Fecha/hora</th><th>Evento</th><th>Origen</th><th>Estado</th></tr><tr class="original"><td>10/09/2026 08:01:12</td><td>Entrada</td><td>RELOJ-03</td><td>Original</td></tr><tr class="original"><td>10/09/2026 13:00:05</td><td>Inicio descanso</td><td>RELOJ-03</td><td>Original</td></tr><tr class="original"><td>10/09/2026 13:45:31</td><td>Regreso</td><td>RELOJ-03</td><td>Original</td></tr><tr class="original"><td>10/09/2026 18:00:08</td><td>Salida</td><td>RELOJ-03</td><td>Original</td></tr></table>
+<h3>Resumen</h3><p>Jornada ordinaria: <b>8:00 h</b> · Jornada efectiva: <b>8:59 h</b> · Extraordinario: <b>0:59 h</b></p>
+<h3>Declaración de trazabilidad</h3><p style="font-size:12px">La consulta presenta el registro original y, cuando existen, sus eventos posteriores de corrección y autorización. Esta vista es de solo lectura y está diseñada para facilitar la exhibición de información ante las instancias autorizadas.</p>
+<h3>Historial</h3><table class="table audit"><tr><th>Evento</th><th>Usuario</th><th>Fecha/hora</th><th>Resultado</th></tr><tr><td>Registro</td><td>RELOJ-03</td><td>10/09/2026 08:01</td><td>Creado</td></tr><tr><td>Consulta</td><td>RH01</td><td>11/09/2026 14:42</td><td>Visualizado</td></tr></table>
+<div class="footer-note"><b>Folio de exhibición:</b> EXH-2026-00441 · <b>Generado:</b> 11/09/2026 14:42 · <b>Usuario:</b> RH01</div>
+</div></div></section>
+
+<section id="reportes" class="view"><div class="back" onclick="show('inicio')">← Inicio</div><div class="card panel"><h2>Reportes y Evidencias</h2><div class="two"><div><h3>Reportes operativos</h3><button class="btn secondary" onclick="alert('Generando PDF...')">Reporte de asistencia</button> <button class="btn secondary">Horas extraordinarias</button><br><br><button class="btn secondary">Incidencias</button> <button class="btn secondary">Permisos y ausencias</button></div><div><h3>Reportes de auditoría</h3><button class="btn secondary">Trazabilidad por trabajador</button><br><br><button class="btn secondary">Bitácora de cambios</button><br><br><button class="btn primary" onclick="show('exhibicion')">Expediente para exhibición</button></div></div></div></section>
+
+<section id="vacaciones" class="view"><div class="back" onclick="show('inicio')">← Inicio</div><div class="card panel"><h2>Vacaciones, Ausencias y Días de Descanso</h2><table class="table"><tr><th>Colaborador</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Días</th><th>Estatus</th></tr><tr><td>García Pérez, Ana</td><td>Vacaciones</td><td>21/09/2026</td><td>25/09/2026</td><td>5</td><td><span class="status ok">Autorizado</span></td></tr><tr><td>López Ramírez, Carlos</td><td>Permiso</td><td>14/09/2026</td><td>14/09/2026</td><td>1</td><td><span class="status warn">Pendiente</span></td></tr></table></div></section>
+
+<section id="config" class="view"><div class="back" onclick="show('inicio')">← Inicio</div><div class="card panel"><h2>Configuración de Jornada</h2><div class="two"><div><h3>Parámetros</h3><label>Jornada aplicable</label><select style="width:100%;padding:10px;margin:7px 0 15px"><option>Parámetro institucional vigente</option></select><label>Tolerancia de retardo (minutos)</label><input value="10" style="width:100%;padding:10px;margin:7px 0 15px"><label>Tiempo de conservación</label><input value="Conforme al plazo legal aplicable" style="width:100%;padding:10px;margin:7px 0 15px"></div><div><h3>Principio de diseño</h3><p>Las reglas de jornada deben ser configurables por periodo, centro de trabajo y tipo de jornada.</p><div class="footer-note"><b>No “quemar” horas en código:</b> el motor debe leer los parámetros normativos vigentes para permitir actualizaciones futuras sin reconstruir el sistema.</div></div></div></div></section>
+
+</div></main>
+</div>
+<script>
+function show(id,el){
+ document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+ const target=document.getElementById(id); if(target) target.classList.add('active');
+ document.querySelectorAll('.nav').forEach(n=>n.classList.remove('active'));
+ if(el) el.classList.add('active');
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function filterRows(){
+ const q=document.getElementById('search').value.toLowerCase();
+ document.querySelectorAll('#regTable tr:not(:first-child)').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none');
+}
+</script>
+</body>
+</html>

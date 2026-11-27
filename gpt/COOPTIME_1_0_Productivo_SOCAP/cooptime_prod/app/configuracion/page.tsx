@@ -1,0 +1,6 @@
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Configuración y motor de reglas</h1><div className="small">Versionado normativo y reglas de cálculo sin reconstruir el sistema</div></div><div className="row"><button className="btn">+ Nuevo</button><button className="btn secondary">Exportar</button></div></div>
+<div className="card"><table className="table"><thead><tr><th>Regla</th><th>Versión</th><th>Vigencia</th><th>Jornada ordinaria</th><th>Umbral extra</th><th>Tolerancia</th><th>Estado</th></tr></thead><tbody><tr><td>Regla institucional</td><td>v1.0</td><td>01/01/2026–31/12/2026</td><td>8 h</td><td>10 min</td><td>10 min</td><td>ACTIVA</td></tr>
+<tr><td>Regla futura</td><td>v2.0</td><td>01/01/2027–</td><td>Parametrizable</td><td>Parametrizable</td><td>Parametrizable</td><td>BORRADOR</td></tr></tbody></table></div>
+<div className="footerbox"><b>Trazabilidad:</b> las operaciones relevantes generan evento de auditoría. <b>Exhibición:</b> la información puede consultarse en modo solo lectura y asociarse a evidencias.</div>
+</div></AppShell>}

@@ -1,0 +1,6 @@
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Autorizaciones</h1><div className="small">Bandeja de decisiones con segregación de funciones</div></div><div className="row"><button className="btn">+ Nuevo</button><button className="btn secondary">Exportar</button></div></div>
+<div className="card"><table className="table"><thead><tr><th>Solicitud</th><th>Tipo</th><th>Solicitante</th><th>Autorizador</th><th>Fecha</th><th>Estatus</th></tr></thead><tbody><tr><td>COR-00051</td><td>Corrección</td><td>RH01</td><td>Pendiente</td><td>—</td><td>PENDIENTE</td></tr>
+<tr><td>INC-00122</td><td>Incidencia</td><td>Supervisor</td><td>Gerente</td><td>11/09/2026</td><td>APROBADA</td></tr></tbody></table></div>
+<div className="footerbox"><b>Trazabilidad:</b> las operaciones relevantes generan evento de auditoría. <b>Exhibición:</b> la información puede consultarse en modo solo lectura y asociarse a evidencias.</div>
+</div></AppShell>}

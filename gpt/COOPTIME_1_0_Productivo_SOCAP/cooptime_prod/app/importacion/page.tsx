@@ -1,0 +1,5 @@
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Importación masiva</h1><div className="small">Carga controlada de registros con validación y bitácora</div></div><div className="row"><button className="btn">+ Nuevo</button><button className="btn secondary">Exportar</button></div></div>
+<div className="card"><table className="table"><thead><tr><th>Lote</th><th>Archivo</th><th>Filas</th><th>Aceptadas</th><th>Rechazadas</th><th>SHA-256</th></tr></thead><tbody><tr><td>IMP-0008</td><td>jornada_2026-09.csv</td><td>1,250</td><td>1,241</td><td>9</td><td>5e2c…91aa</td></tr></tbody></table></div>
+<div className="footerbox"><b>Trazabilidad:</b> las operaciones relevantes generan evento de auditoría. <b>Exhibición:</b> la información puede consultarse en modo solo lectura y asociarse a evidencias.</div>
+</div></AppShell>}

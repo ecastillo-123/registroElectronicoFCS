@@ -25,10 +25,10 @@ class UsersTable
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('employee.numero_empleado')
-                    ->label('No. empleado')
+                    ->label('No. colaborador')
                     ->placeholder('—'),
                 TextColumn::make('employee.nombre_completo')
-                    ->label('Empleado')
+                    ->label('Colaborador')
                     ->placeholder('—'),
                 TextColumn::make('roles.name')
                     ->label('Roles')

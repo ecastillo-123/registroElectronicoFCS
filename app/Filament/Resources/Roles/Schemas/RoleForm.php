@@ -31,7 +31,7 @@ class RoleForm
                                 'validar_checadas' => 'Aprobar o rechazar registros.',
                                 'gestionar_centros' => 'Crear y editar centros de trabajo / sucursales.',
                                 'gestionar_empresas' => 'Crear y editar cooperativas.',
-                                'gestionar_empleados' => 'Crear y editar empleados.',
+                                'gestionar_empleados' => 'Crear y editar colaboradores.',
                                 'gestionar_usuarios' => 'Crear y editar usuarios del sistema.',
                                 'gestionar_roles' => 'Administrar roles y permisos.',
                                 default => null,

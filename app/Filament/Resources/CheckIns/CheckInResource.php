@@ -24,7 +24,9 @@ class CheckInResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Operación';
 
-    protected static ?string $navigationLabel = 'Registros';
+    protected static ?int $navigationSort = 1;
+
+    protected static ?string $navigationLabel = 'Registros de Jornada';
 
     protected static ?string $modelLabel = 'Registro';
 
@@ -42,7 +44,7 @@ class CheckInResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->visibleTo(auth()->user());
+        return parent::getEloquentQuery()->visibleTo(auth()->user())->with('effects');
     }
 
     public static function form(Schema $schema): Schema
@@ -90,13 +92,13 @@ class CheckInResource extends Resource
                             ->label('Validado por')
                             ->formatStateUsing(fn ($state) => $state ?: '—'),
                     ]),
-                Section::make('Empleado y usuario')
+                Section::make('Colaborador y usuario')
                     ->columns(2)
                     ->schema([
                         TextEntry::make('employee.numero_empleado')
-                            ->label('No. empleado'),
+                            ->label('No. colaborador'),
                         TextEntry::make('employee.nombre_completo')
-                            ->label('Empleado'),
+                            ->label('Colaborador'),
                         TextEntry::make('user.email')
                             ->label('Usuario'),
                         TextEntry::make('workCenter.nombre')
@@ -137,6 +139,14 @@ class CheckInResource extends Resource
                         ViewEntry::make('mapa')
                             ->label('Mapa')
                             ->view('filament.components.checkin-map')
+                            ->columnSpanFull(),
+                    ]),
+                Section::make('Histórico de cambios')
+                    ->description('Correcciones autorizadas sobre este registro')
+                    ->schema([
+                        ViewEntry::make('historico_cambios')
+                            ->hiddenLabel()
+                            ->view('filament.components.checkin-history')
                             ->columnSpanFull(),
                     ]),
             ]);

@@ -18,7 +18,7 @@ class EmployeesTable
         return $table
             ->columns([
                 TextColumn::make('numero_empleado')
-                    ->label('No. empleado')
+                    ->label('No. colaborador')
                     ->searchable()
                     ->sortable()
                     ->weight('bold'),

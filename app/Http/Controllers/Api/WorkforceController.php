@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CalendarDay;
-use App\Models\CorrectionAction;
 use App\Models\CorrectionRequest;
 use App\Models\Employee;
 use App\Models\Incident;
@@ -16,7 +15,6 @@ use App\Services\WorkdayEngine;
 use App\Services\CheckInExporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class WorkforceController extends Controller
 {
@@ -87,18 +85,17 @@ class WorkforceController extends Controller
     public function authorizeCorrection(Request $request, CorrectionRequest $correction): JsonResponse
     {
         abort_unless($correction->estado === 'pendiente', 422, 'La solicitud ya fue procesada.');
+
         $approved = $request->validate(['aprobar' => ['required', 'boolean'], 'nota' => ['nullable', 'string']]);
-        $newStatus = $approved['aprobar'] ? 'aprobado' : 'rechazado';
-        DB::transaction(function () use ($correction, $approved, $newStatus, $request): void {
-            $oldStatus = $correction->estado;
-            AuditService::withoutGenericEvents(fn () => $correction->update(['estado' => $newStatus, 'aprobado_por' => $request->user()->id, 'aprobado_at' => now()]));
-            CorrectionAction::create(['correction_request_id' => $correction->id, 'accion' => $newStatus, 'actor_user_id' => $request->user()->id, 'estado_anterior' => $oldStatus, 'estado_nuevo' => $newStatus, 'nota' => $approved['nota'] ?? null]);
-            if ($approved['aprobar']) {
-                $correction->effect()->create(['check_in_id' => $correction->check_in_id, 'tipo' => $correction->tipo_propuesto, 'fecha_hora' => $correction->fecha_hora_propuesta]);
-            }
-            AuditService::append('status_changed', 'CorrectionRequest', $correction->id, ['previous' => ['estado' => $oldStatus], 'current' => ['estado' => $newStatus], 'reason' => $approved['nota'] ?? null]);
-        });
-        return response()->json($correction->fresh(['effect', 'actions']));
+
+        $correction = app(\App\Services\CorrectionService::class)->resolver(
+            $correction,
+            $request->user(),
+            (bool) $approved['aprobar'],
+            $approved['nota'] ?? null,
+        );
+
+        return response()->json($correction);
     }
 
     public function calculate(Request $request, WorkdayEngine $engine): JsonResponse

@@ -24,16 +24,17 @@ class CheckInsTable
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->recordClasses(fn (CheckIn $record): ?string => $record->fue_corregido ? 'is-registro-corregido' : null)
             ->columns([
-                TextColumn::make('created_at')
+                TextColumn::make('fecha_dispositivo')
                     ->label('Fecha')
-                    ->dateTime('d/m/Y')
+                    ->getStateUsing(fn (CheckIn $record): string => ($record->fecha_dispositivo ?? $record->created_at)?->format('d/m/Y') ?? '')
                     ->sortable()
                     ->weight('bold')
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('hora')
                     ->label('Hora')
-                    ->getStateUsing(fn (CheckIn $record): string => $record->created_at?->format('H:i:s') ?? '')
+                    ->getStateUsing(fn (CheckIn $record): string => ($record->fecha_dispositivo ?? $record->created_at)?->format('H:i:s') ?? '')
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('tipo')
                     ->label('Tipo')
@@ -42,11 +43,11 @@ class CheckInsTable
                     ->color(fn (string $state): string => $state === CheckIn::TIPO_ENTRADA ? 'success' : 'warning')
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('employee.numero_empleado')
-                    ->label('No. empleado')
+                    ->label('No. colaborador')
                     ->searchable()
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('employee.nombre_completo')
-                    ->label('Empleado')
+                    ->label('Colaborador')
                     ->searchable()
                     ->limit(25)
                     ->tooltip(fn (CheckIn $record) => $record->employee?->nombre_completo)
@@ -86,7 +87,7 @@ class CheckInsTable
                 TextColumn::make('clasificacion_horario')
                     ->label('Clasificación horario')
                     ->badge()
-                    ->formatStateUsing(fn (CheckIn $record) => $record->clasificacion_horario_label)
+                    ->formatStateUsing(fn (CheckIn $record) => $record->clasificacion_horario_detalle)
                     ->color(fn (?string $state): string => match ($state) {
                         CheckIn::CLASIFICACION_TEMPRANO => 'info',
                         CheckIn::CLASIFICACION_A_TIEMPO => 'success',
@@ -153,10 +154,10 @@ class CheckInsTable
                         return $indicators;
                     }),
                 Filter::make('numero_empleado')
-                    ->label('No. de empleado')
+                    ->label('No. de colaborador')
                     ->schema([
                         TextInput::make('value')
-                            ->label('No. de empleado')
+                            ->label('No. de colaborador')
                             ->placeholder('Ej. EMP-001')
                             ->autocomplete('off'),
                     ])
@@ -171,14 +172,14 @@ class CheckInsTable
                     })
                     ->indicateUsing(function (array $data): array {
                         return filled($data['value'] ?? null)
-                            ? ['No. de empleado: "'.$data['value'].'"']
+                            ? ['No. de colaborador: "'.$data['value'].'"']
                             : [];
                     }),
                 Filter::make('nombre_empleado')
-                    ->label('Nombre de empleado')
+                    ->label('Nombre de colaborador')
                     ->schema([
                         TextInput::make('value')
-                            ->label('Nombre de empleado')
+                            ->label('Nombre de colaborador')
                             ->placeholder('Nombre o apellidos')
                             ->autocomplete('off'),
                     ])
@@ -223,7 +224,7 @@ class CheckInsTable
                     ->searchable()
                     ->preload(),
                 SelectFilter::make('employee_id')
-                    ->label('Empleado')
+                    ->label('Colaborador')
                     ->relationship('employee', 'numero_empleado')
                     ->searchable()
                     ->preload(),

@@ -1,0 +1,6 @@
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Jornadas y horarios</h1><div className="small">Configuración parametrizable de horarios y tolerancias</div></div><div className="row"><button className="btn">+ Nuevo</button><button className="btn secondary">Exportar</button></div></div>
+<div className="card"><table className="table"><thead><tr><th>Código</th><th>Jornada</th><th>Entrada</th><th>Salida</th><th>Descanso</th><th>Tolerancia</th><th>Horas</th></tr></thead><tbody><tr><td>JOR-01</td><td>Administrativa</td><td>08:00</td><td>17:00</td><td>60 min</td><td>10 min</td><td>8</td></tr>
+<tr><td>JOR-02</td><td>Operativa</td><td>09:00</td><td>18:00</td><td>60 min</td><td>10 min</td><td>8</td></tr></tbody></table></div>
+<div className="footerbox"><b>Trazabilidad:</b> las operaciones relevantes generan evento de auditoría. <b>Exhibición:</b> la información puede consultarse en modo solo lectura y asociarse a evidencias.</div>
+</div></AppShell>}

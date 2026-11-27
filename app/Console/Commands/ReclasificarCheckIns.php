@@ -22,7 +22,7 @@ class ReclasificarCheckIns extends Command
      *
      * @var string
      */
-    protected $description = 'Reclasifica los registros históricos según el horario de cada empleado';
+    protected $description = 'Reclasifica los registros históricos según el horario de cada colaborador';
 
     /**
      * Execute the console command.

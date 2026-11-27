@@ -146,7 +146,7 @@ class WorkCenterResource extends Resource
                     ->sortable()
                     ->formatStateUsing(fn ($state) => number_format($state) . ' m'),
                 TextColumn::make('employees_count')
-                    ->label('Empleados')
+                    ->label('Colaboradores')
                     ->counts('employees')
                     ->sortable(),
                 ToggleColumn::make('activo')

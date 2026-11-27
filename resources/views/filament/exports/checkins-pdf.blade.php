@@ -63,10 +63,10 @@
             <div>Rango de fechas: <strong>{{ $filtros['desde'] ? date('d/m/Y', strtotime($filtros['desde'])) : 'Inicio' }}</strong> a <strong>{{ $filtros['hasta'] ? date('d/m/Y', strtotime($filtros['hasta'])) : 'Hoy' }}</strong></div>
         @endif
         @if ($filtros['numero_empleado'])
-            <div>No. de empleado: <strong>{{ $filtros['numero_empleado'] }}</strong></div>
+            <div>No. de colaborador: <strong>{{ $filtros['numero_empleado'] }}</strong></div>
         @endif
         @if ($filtros['nombre_empleado'])
-            <div>Nombre de empleado: <strong>{{ $filtros['nombre_empleado'] }}</strong></div>
+            <div>Nombre de colaborador: <strong>{{ $filtros['nombre_empleado'] }}</strong></div>
         @endif
         @unless ($filtros['desde'] || $filtros['hasta'] || $filtros['numero_empleado'] || $filtros['nombre_empleado'])
             <div>Sin filtros aplicados.</div>
@@ -79,8 +79,8 @@
                 <th>Fecha</th>
                 <th>Hora</th>
                 <th>Tipo</th>
-                <th>No. empleado</th>
-                <th>Empleado</th>
+                <th>No. colaborador</th>
+                <th>Colaborador</th>
                 <th>Empresa</th>
                 <th>Centro</th>
                 <th>Disp.</th>

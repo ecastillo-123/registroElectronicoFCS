@@ -33,9 +33,9 @@ class LatestCheckIns extends TableWidget
                     ->formatStateUsing(fn (string $state): string => ucfirst($state))
                     ->color(fn (string $state): string => $state === CheckIn::TIPO_ENTRADA ? 'success' : 'warning'),
                 TextColumn::make('employee.numero_empleado')
-                    ->label('No. empleado'),
+                    ->label('No. colaborador'),
                 TextColumn::make('employee.nombre_completo')
-                    ->label('Empleado'),
+                    ->label('Colaborador'),
                 TextColumn::make('workCenter.nombre')
                     ->label('Centro de trabajo')
                     ->placeholder('—'),

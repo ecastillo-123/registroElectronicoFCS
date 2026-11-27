@@ -37,7 +37,18 @@
         .event-salida { color: #d98a00; font-weight: bold; }
         .state-original { color: #1479e9; }
         .state-corregido { color: #d98a00; font-weight: bold; }
+        .classif-ok { color: #16a36b; font-weight: bold; }
+        .classif-tarde { color: #c0392b; font-weight: bold; }
+        .classif-temprana { color: #d98a00; font-weight: bold; }
+        .classif-info { color: #1479e9; }
+        .classif-none { color: #718096; }
         .records-empty { color: #718096; text-align: center; }
+        .incidencia-si { color: #d98a00; font-weight: bold; }
+        .incidencia-none { color: #718096; }
+        /* La tabla de incidencias tiene mas columnas que la de registros: se reduce el
+           interlineado y el tamano de fuente para que las 8 columnas entren en letter. */
+        .incidents-table th { font-size: 6.5px; padding: 5px 4px; }
+        .incidents-table td { font-size: 7.5px; padding: 4px 4px; line-height: 1.35; }
         .declaration {
             background: #eef6ff;
             border: 1px solid #dfe8f1;
@@ -56,6 +67,18 @@
             padding-top: 8px;
         }
         .doc-footer strong { color: #073763; }
+        .chg-item { background: #f2f8ff; border: 1px solid #d5e7fa; margin-bottom: 8px; padding: 8px 10px; }
+        .chg-item-head { color: #718096; font-size: 8px; margin-bottom: 5px; }
+        .chg-item-head strong { color: #073763; font-size: 9px; }
+        .chg-line { color: #19324d; font-size: 8.5px; margin-top: 2px; }
+        .chg-line span { color: #718096; font-size: 7.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .chg-motivo { color: #27577e; font-size: 8px; margin-top: 4px; }
+        .chg-empty { color: #718096; font-size: 8px; }
+        .leave-ok { color: #16a36b; font-weight: bold; }
+        .leave-warn { color: #d98a00; font-weight: bold; }
+        .leave-danger { color: #c0392b; font-weight: bold; }
+        .leave-table th { font-size: 7px; }
+        .leave-table td { font-size: 8px; }
     </style>
 </head>
 <body>
@@ -125,6 +148,8 @@
             <tr>
                 <th>Fecha / hora</th>
                 <th>Evento</th>
+                <th>Clasificación horario</th>
+                <th>Incidencia</th>
                 <th>Origen</th>
                 <th>Estado</th>
             </tr>
@@ -134,12 +159,21 @@
                 <tr>
                     <td>{{ $event['date'] }} {{ $event['time'] }}</td>
                     <td class="{{ $event['event'] === 'Entrada' ? 'event-entrada' : 'event-salida' }}">{{ $event['event'] }}</td>
+                    {{-- `clasificacion_color` es el token semántico del builder; el PDF lo traduce a su propia paleta. --}}
+                    <td class="{{ match ($event['clasificacion_color']) {
+                        'is-ok' => 'classif-ok',
+                        'is-danger' => 'classif-tarde',
+                        'is-warn' => 'classif-temprana',
+                        'is-info' => 'classif-info',
+                        default => 'classif-none',
+                    } }}">{{ $event['clasificacion'] }}</td>
+                    <td class="{{ $event['has_incidencia'] ? 'incidencia-si' : 'incidencia-none' }}">{{ $event['incidencia'] }}</td>
                     <td>{{ $event['origin'] }}</td>
                     <td class="{{ $event['is_original'] ? 'state-original' : 'state-corregido' }}">{{ $event['status'] }}</td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="4" class="records-empty">No se encontraron registros de jornada para este periodo.</td>
+                    <td colspan="6" class="records-empty">No se encontraron registros de jornada para este periodo.</td>
                 </tr>
             @endforelse
         </tbody>
@@ -150,7 +184,115 @@
         <strong>Declaración de trazabilidad.</strong> La consulta presenta el registro original y, cuando existen, sus eventos posteriores de corrección y autorización. Esta vista es de solo lectura y está diseñada para facilitar la exhibición de información ante las instancias autorizadas.
     </div>
 
-    {{-- 6. Pie del documento --}}
+    <p class="section-title">Histórico de solicitudes de corrección</p>
+    @forelse ($report['corrections'] as $correction)
+        <div class="chg-item">
+            <div class="chg-item-head">
+                <strong>Solicitada el {{ $correction['requested_at'] }}</strong>
+                — {{ $correction['resolved_label'] }} · Autorizó: {{ $correction['actor'] }}
+            </div>
+            <div class="chg-line"><span>Tipo:</span> {{ ucfirst($correction['tipo_anterior']) }} &rarr; {{ ucfirst($correction['tipo_nuevo']) }}</div>
+            <div class="chg-line"><span>Fecha y hora:</span> {{ $correction['fecha_hora_anterior'] }} &rarr; {{ $correction['fecha_hora_nueva'] }}</div>
+            @if (filled($correction['motivo']))
+                <div class="chg-motivo">Motivo: {{ $correction['motivo'] }}</div>
+            @endif
+        </div>
+    @empty
+        <p class="chg-empty">Sin solicitudes de corrección registradas en el periodo.</p>
+    @endforelse
+
+    {{-- 6. Incidencias ligadas a los registros de jornada listados arriba --}}
+    <p class="section-title">Incidencias</p>
+    <table class="records-table incidents-table">
+        <thead>
+            <tr>
+                <th>Incidencia</th>
+                <th>Registro de jornada</th>
+                <th>Tipo</th>
+                <th>Estado</th>
+                <th>Motivo</th>
+                <th>Solicitada</th>
+                <th>Resuelta</th>
+                <th>Autorizó / Solicitó</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($report['incidents'] as $incident)
+                <tr>
+                    <td>{{ $incident['id'] }}</td>
+                    <td>
+                        {{ $incident['check_in_id'] }}
+                        @if ($incident['check_in_at'] !== '—')
+                            <br>{{ $incident['check_in_at'] }} · {{ $incident['check_in_tipo'] }}
+                        @endif
+                    </td>
+                    <td>{{ $incident['tipo_label'] }}</td>
+                    <td class="{{ $incident['estado'] === 'aprobado' ? 'state-original' : ($incident['estado'] === 'pendiente' ? 'state-corregido' : 'classif-tarde') }}">{{ $incident['estado_label'] }}</td>
+                    <td>{{ $incident['motivo'] }}</td>
+                    <td>{{ $incident['requested_at'] }}</td>
+                    <td>{{ $incident['resolved_at'] }}</td>
+                    <td>{{ $incident['actor'] }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="8" class="records-empty">No hay incidencias ligadas a los registros de jornada de este periodo.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- 7. Vacaciones y ausencias del colaborador --}}
+    <p class="section-title">Vacaciones y ausencias</p>
+    <table class="summary-table leave-summary">
+        <tr>
+            <td>
+                <span class="label">Vacaciones por antigüedad</span>
+                <span class="value">{{ $report['vacation_summary']['entitled'] }} días</span>
+            </td>
+            <td>
+                <span class="label">Disfrutadas en el ejercicio {{ $report['vacation_summary']['year'] }}</span>
+                <span class="value">{{ $report['vacation_summary']['used'] }} días</span>
+            </td>
+            <td>
+                <span class="label">Pendientes de disfrutar</span>
+                <span class="value">{{ $report['vacation_summary']['pending'] }} días</span>
+            </td>
+        </tr>
+    </table>
+    <table class="records-table leave-table">
+        <thead>
+            <tr>
+                <th>Tipo</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th>Días</th>
+                <th>Estatus</th>
+                <th>Nota</th>
+            </tr>
+        </thead>
+        <tbody>
+            @forelse ($report['leave_requests'] as $leave)
+                <tr>
+                    <td>{{ $leave['tipo_label'] }}</td>
+                    <td>{{ $leave['fecha_inicio'] }}</td>
+                    <td>{{ $leave['fecha_fin'] }}</td>
+                    <td>{{ $leave['dias'] }}</td>
+                    <td class="{{ match ($leave['estatus']) {
+                        'autorizado' => 'leave-ok',
+                        'pendiente' => 'leave-warn',
+                        default => 'leave-danger',
+                    } }}">{{ $leave['estatus_label'] }}</td>
+                    <td>{{ filled($leave['nota']) ? $leave['nota'] : '—' }}</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="6" class="records-empty">Sin vacaciones ni ausencias registradas en el periodo.</td>
+                </tr>
+            @endforelse
+        </tbody>
+    </table>
+
+    {{-- 8. Pie del documento --}}
     <div class="doc-footer">
         <strong>Folio de exhibición:</strong> {{ $report['folio'] }}
         · <strong>Generado:</strong> {{ $report['generated_at'] }}

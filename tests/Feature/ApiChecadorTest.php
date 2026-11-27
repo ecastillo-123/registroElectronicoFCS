@@ -251,6 +251,61 @@ class ApiChecadorTest extends TestCase
         ])->assertStatus(401);
     }
 
+    public function test_checar_normaliza_fecha_dispositivo_utc_a_zona_de_la_aplicacion(): void
+    {
+        $token = $this->obtenerToken();
+
+        // La app envía Date#toISOString(): UTC con sufijo Z.
+        $fechaUtc = now()->utc()->startOfMinute();
+
+        $this->withToken($token)->postJson('/api/v1/checar', [
+            'tipo' => 'entrada',
+            'lat' => 20.659698,
+            'lng' => -103.349609,
+            'fecha_dispositivo' => $fechaUtc->toISOString(),
+        ])->assertOk();
+
+        $checkIn = CheckIn::latest('id')->firstOrFail();
+
+        // Se persiste convertida a la zona de la app, no como reloj UTC crudo.
+        $this->assertSame(
+            $fechaUtc->copy()->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s'),
+            $checkIn->fecha_dispositivo->format('Y-m-d H:i:s'),
+        );
+
+        // Y representa el mismo instante que created_at (no horas de diferencia).
+        $this->assertEqualsWithDelta(
+            $checkIn->created_at->getTimestamp(),
+            $checkIn->fecha_dispositivo->getTimestamp(),
+            60,
+        );
+    }
+
+    public function test_sync_pending_normaliza_los_timestamps_del_dispositivo(): void
+    {
+        $token = $this->obtenerToken();
+
+        $fechaUtc = now()->utc()->subHour()->startOfMinute();
+        $uuid = '550e8400-e29b-41d4-a716-446655440002';
+
+        $this->withToken($token)->postJson('/api/v1/checar/sync', [
+            'tipo' => 'entrada',
+            'lat' => 20.659698,
+            'lng' => -103.349609,
+            'checkin_type' => 'huella',
+            'fecha_dispositivo' => $fechaUtc->toISOString(),
+            'pending_checkin_datetime' => $fechaUtc->toISOString(),
+            'client_uuid' => $uuid,
+            'device' => ['uuid' => 'abc-123'],
+        ])->assertOk();
+
+        $checkIn = CheckIn::byClientUuid($uuid)->firstOrFail();
+        $esperado = $fechaUtc->copy()->setTimezone(config('app.timezone'))->format('Y-m-d H:i:s');
+
+        $this->assertSame($esperado, $checkIn->fecha_dispositivo->format('Y-m-d H:i:s'));
+        $this->assertSame($esperado, $checkIn->pending_checkin_datetime->format('Y-m-d H:i:s'));
+    }
+
     private function obtenerToken(): string
     {
         $resp = $this->postJson('/api/v1/auth/login', [

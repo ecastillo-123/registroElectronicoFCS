@@ -18,7 +18,7 @@ class CreateUser extends CreateRecord
 
         if (! $employee?->email) {
             throw ValidationException::withMessages([
-                'employee_id' => 'El empleado seleccionado debe tener un correo electrónico registrado.',
+                'employee_id' => 'El colaborador seleccionado debe tener un correo electrónico registrado.',
             ]);
         }
 

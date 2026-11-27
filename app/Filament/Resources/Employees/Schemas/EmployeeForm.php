@@ -16,11 +16,11 @@ class EmployeeForm
     {
         return $schema
             ->components([
-                Section::make('Datos del empleado')
+                Section::make('Datos del colaborador')
                     ->columns(2)
                     ->schema([
                         TextInput::make('numero_empleado')
-                            ->label('Número de empleado')
+                            ->label('Número de colaborador')
                             ->required()
                             ->unique(ignoreRecord: true)
                             ->maxLength(50),
@@ -50,7 +50,7 @@ class EmployeeForm
                             ->preload()
                             ->placeholder('Sin asignar'),
                         Toggle::make('activo')
-                            ->label('Empleado activo')
+                            ->label('Colaborador activo')
                             ->default(true)
                             ->columnSpanFull(),
                     ]),

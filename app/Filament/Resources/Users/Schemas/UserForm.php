@@ -33,14 +33,14 @@ class UserForm
                             ->rule(Password::defaults())
                             ->helperText(fn (string $operation) => $operation === 'edit' ? 'Déjalo vacío para no cambiar la contraseña.' : null),
                         Select::make('employee_id')
-                            ->label('Empleado')
+                            ->label('Colaborador')
                             ->options(fn () => Employee::query()
                                 ->get()
                                 ->mapWithKeys(fn (Employee $employee) => [$employee->id => "{$employee->numero_empleado} — {$employee->nombre_completo}"])
                                 ->all())
                             ->searchable()
-                            ->placeholder('Sin empleado')
-                            ->helperText('El correo electrónico del usuario se toma del correo registrado en el empleado.'),
+                            ->placeholder('Sin colaborador')
+                            ->helperText('El correo electrónico del usuario se toma del correo registrado en el colaborador.'),
                         Select::make('roles')
                             ->label('Rol')
                             ->relationship('roles', 'name')

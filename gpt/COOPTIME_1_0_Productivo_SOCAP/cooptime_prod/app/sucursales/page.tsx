@@ -1,0 +1,6 @@
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Catálogo de sucursales</h1><div className="small">Estructura organizacional y asignación de trabajadores/dispositivos</div></div><div className="row"><button className="btn">+ Nuevo</button><button className="btn secondary">Exportar</button></div></div>
+<div className="card"><table className="table"><thead><tr><th>Código</th><th>Sucursal</th><th>Dirección</th><th>Trabajadores</th><th>Dispositivos</th><th>Estatus</th></tr></thead><tbody><tr><td>SUC-CEN</td><td>Sucursal Centro</td><td>Centro, Morelos</td><td>42</td><td>3</td><td>ACTIVA</td></tr>
+<tr><td>SUC-NOR</td><td>Sucursal Norte</td><td>Norte, Morelos</td><td>27</td><td>2</td><td>ACTIVA</td></tr></tbody></table></div>
+<div className="footerbox"><b>Trazabilidad:</b> las operaciones relevantes generan evento de auditoría. <b>Exhibición:</b> la información puede consultarse en modo solo lectura y asociarse a evidencias.</div>
+</div></AppShell>}

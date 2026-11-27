@@ -32,7 +32,7 @@ class CheckStatsOverview extends StatsOverviewWidget
 
         if ($user && $user->hasAnyRole(['admin', 'revisor'])) {
             $stats[] = Stat::make('Centros de trabajo activos', WorkCenter::query()->where('activo', true)->count())
-                ->description('Empleados activos: ' . Employee::query()->where('activo', true)->count())
+                ->description('Colaboradores activos: ' . Employee::query()->where('activo', true)->count())
                 ->descriptionIcon('heroicon-m-building-office-2')
                 ->color('info');
         }

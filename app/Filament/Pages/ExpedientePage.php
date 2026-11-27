@@ -6,11 +6,11 @@ use Filament\Pages\Page;
 
 class ExpedientePage extends Page
 {
-    protected static ?string $navigationLabel = 'Expediente de Empleado';
+    protected static ?string $navigationLabel = 'Expediente de Colaborador';
 
-    protected static ?string $title = 'Expediente de Empleado';
+    protected static ?string $title = 'Expediente de Colaborador';
 
-    protected static ?int $navigationSort = 1;
+    protected static ?int $navigationSort = 2;
 
     protected string $view = 'filament.pages.expediente';
 

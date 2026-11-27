@@ -2,13 +2,14 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\Login;
+use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\CheckIns\Pages\ListCheckIns;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Navigation\NavigationGroup;
-use App\Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
@@ -30,7 +31,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login(\App\Filament\Auth\Login::class)
+            ->login(Login::class)
             ->brandName('Checador')
             ->brandLogo('')
             ->colors([
@@ -38,8 +39,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->navigationGroups([
                 NavigationGroup::make('Operación'),
-                NavigationGroup::make('Reportes'),
                 NavigationGroup::make('Catálogos'),
+                NavigationGroup::make('Reportes'),
+                NavigationGroup::make('Documentos'),
                 NavigationGroup::make('Sistema'),
             ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
@@ -54,8 +56,18 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 fn (): HtmlString => new HtmlString(
-                    '<link rel="stylesheet" href="' . asset('css/checador-admin.css') . '?v=' . filemtime(public_path('css/checador-admin.css')) . '" />'
+                    '<link rel="stylesheet" href="'.asset('css/checador-admin.css').'?v='.filemtime(public_path('css/checador-admin.css')).'" />'
                 ),
+            )
+            ->renderHook(
+                PanelsRenderHook::PAGE_START,
+                fn (): HtmlString => new HtmlString(<<<'HTML'
+                    <section class="socap-institutional-banner">
+                        <h2>Sistema de Gestión y Registro Electrónico de la Jornada Laboral</h2>
+                        <p>Control - Trazabilidad - Evidencia - Auditoría</p>
+                    </section>
+                    HTML),
+                scopes: [Dashboard::class],
             )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,

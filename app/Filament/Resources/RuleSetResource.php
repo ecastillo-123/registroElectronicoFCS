@@ -17,7 +17,7 @@ class RuleSetResource extends Resource
 {
     protected static ?string $model = RuleSet::class;
     protected static string|\BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
-    protected static string|\UnitEnum|null $navigationGroup = 'Operación';
+    protected static string|\UnitEnum|null $navigationGroup = 'Catálogos';
     protected static ?string $navigationLabel = 'Reglas de jornada';
     protected static ?string $modelLabel = 'Regla';
     protected static ?string $pluralModelLabel = 'Reglas';

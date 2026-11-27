@@ -3,7 +3,7 @@
     <section class="socap-hero">
         <div>
             <p class="socap-kicker">Control · Trazabilidad · Evidencia · Auditoría</p>
-            <h1>Expediente de Empleado</h1>
+            <h1>Expediente de Colaborador</h1>
             <p>Genera el expediente de jornada laboral por colaborador y periodo para su exhibición ante las instancias autorizadas.</p>
         </div>
         <div class="socap-hero-meta">
@@ -117,6 +117,8 @@
                             <tr>
                                 <th>Fecha / hora</th>
                                 <th>Evento</th>
+                                <th>Clasificación horario</th>
+                                <th>Incidencia</th>
                                 <th>Origen</th>
                                 <th>Estado</th>
                             </tr>
@@ -126,12 +128,26 @@
                                 <tr class="{{ $event['is_original'] ? 'is-original' : 'is-corrected' }}">
                                     <td>{{ $event['date'] }} {{ $event['time'] }}</td>
                                     <td><span class="socap-pill {{ $event['event'] === 'Entrada' ? 'is-ok' : 'is-warn' }}">{{ $event['event'] }}</span></td>
+                                    <td>
+                                        @if ($event['clasificacion_color'])
+                                            <span class="socap-pill {{ $event['clasificacion_color'] }}">{{ $event['clasificacion'] }}</span>
+                                        @else
+                                            {{ $event['clasificacion'] }}
+                                        @endif
+                                    </td>
+                                    <td>
+                                        @if ($event['has_incidencia'])
+                                            <span class="socap-pill is-warn">{{ $event['incidencia'] }}</span>
+                                        @else
+                                            Sin incidencia
+                                        @endif
+                                    </td>
                                     <td>{{ $event['origin'] }}</td>
                                     <td><span class="socap-pill {{ $event['is_original'] ? 'is-info' : 'is-warn' }}">{{ $event['status'] }}</span></td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="4" class="socap-table-empty">No se encontraron registros de jornada para este periodo.</td>
+                                    <td colspan="6" class="socap-table-empty">No se encontraron registros de jornada para este periodo.</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -142,6 +158,144 @@
             <div class="socap-correction-note">
                 <strong>Declaración de trazabilidad.</strong> La consulta presenta el registro original y, cuando existen, sus eventos posteriores de corrección y autorización. Esta vista es de solo lectura y está diseñada para facilitar la exhibición de información ante las instancias autorizadas.
             </div>
+
+            <article class="socap-panel">
+                <div class="socap-panel-heading">
+                    <div>
+                        <h2>Histórico de solicitudes de corrección</h2>
+                        <p>Solicitudes registradas en el periodo y su efecto sobre el registro original</p>
+                    </div>
+                    <span class="socap-panel-mark">03</span>
+                </div>
+
+                @if(empty($report['corrections']))
+                    <p class="chg-empty">Sin solicitudes de corrección registradas en el periodo.</p>
+                @else
+                    <div class="chg-list" role="list">
+                        @foreach($report['corrections'] as $correction)
+                            <article class="chg-item" role="listitem">
+                                <div class="chg-item-head">
+                                    <strong>Solicitada el {{ $correction['requested_at'] }}</strong>
+                                    <span>{{ $correction['resolved_label'] }} · Autorizó: {{ $correction['actor'] }}</span>
+                                </div>
+                                <div class="chg-diff">
+                                    <div>
+                                        <span>Tipo</span>
+                                        <b>{{ ucfirst($correction['tipo_anterior']) }} <span class="chg-arrow">&rarr;</span> {{ ucfirst($correction['tipo_nuevo']) }}</b>
+                                    </div>
+                                    <div>
+                                        <span>Fecha y hora</span>
+                                        <b>{{ $correction['fecha_hora_anterior'] }} <span class="chg-arrow">&rarr;</span> {{ $correction['fecha_hora_nueva'] }}</b>
+                                    </div>
+                                </div>
+                                @if(filled($correction['motivo']))
+                                    <p class="chg-motivo">Motivo: {{ $correction['motivo'] }}</p>
+                                @endif
+                            </article>
+                        @endforeach
+                    </div>
+                @endif
+            </article>
+
+            <article class="socap-panel socap-table-panel">
+                <div class="socap-panel-heading">
+                    <div>
+                        <h2>Incidencias</h2>
+                        <p>Incidencias ligadas a los registros de jornada mostrados arriba</p>
+                    </div>
+                    <span class="socap-panel-mark">04</span>
+                </div>
+                <div class="socap-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Incidencia</th>
+                                <th>Registro de jornada</th>
+                                <th>Tipo</th>
+                                <th>Estado</th>
+                                <th>Motivo</th>
+                                <th>Solicitada</th>
+                                <th>Resuelta</th>
+                                <th>Autorizó / Solicitó</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($report['incidents'] as $incident)
+                                <tr>
+                                    <td>{{ $incident['id'] }}</td>
+                                    <td>
+                                        {{ $incident['check_in_id'] }}
+                                        @if ($incident['check_in_at'] !== '—')
+                                            <br><span class="chg-item-head">{{ $incident['check_in_at'] }} · {{ $incident['check_in_tipo'] }}</span>
+                                        @endif
+                                    </td>
+                                    <td><span class="socap-pill is-info">{{ $incident['tipo_label'] }}</span></td>
+                                    <td>
+                                        <span class="socap-pill {{ $incident['estado'] === 'aprobado' ? 'is-ok' : ($incident['estado'] === 'pendiente' ? 'is-warn' : 'is-danger') }}">{{ $incident['estado_label'] }}</span>
+                                    </td>
+                                    <td>{{ $incident['motivo'] }}</td>
+                                    <td>{{ $incident['requested_at'] }}</td>
+                                    <td>{{ $incident['resolved_at'] }}</td>
+                                    <td>{{ $incident['actor'] }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="8" class="socap-table-empty">No hay incidencias ligadas a los registros de jornada de este periodo.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+
+            <article class="socap-panel socap-table-panel">
+                <div class="socap-panel-heading">
+                    <div>
+                        <h2>Vacaciones y ausencias</h2>
+                        <p>Registros del colaborador en el periodo y saldo de vacaciones del ejercicio {{ $report['vacation_summary']['year'] }}</p>
+                    </div>
+                    <span class="socap-panel-mark">05</span>
+                </div>
+
+                <div class="socap-doc-meta">
+                    <span>Vacaciones por antigüedad<b>{{ $report['vacation_summary']['entitled'] }} días</b></span>
+                    <span>Disfrutadas en el ejercicio<b>{{ $report['vacation_summary']['used'] }} días</b></span>
+                    <span>Pendientes de disfrutar<b>{{ $report['vacation_summary']['pending'] }} días</b></span>
+                </div>
+
+                <div class="socap-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Inicio</th>
+                                <th>Fin</th>
+                                <th>Días</th>
+                                <th>Estatus</th>
+                                <th>Nota</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($report['leave_requests'] as $leave)
+                                <tr>
+                                    <td>{{ $leave['tipo_label'] }}</td>
+                                    <td>{{ $leave['fecha_inicio'] }}</td>
+                                    <td>{{ $leave['fecha_fin'] }}</td>
+                                    <td>{{ $leave['dias'] }}</td>
+                                    <td>
+                                        <span class="socap-pill {{ $leave['estatus'] === 'autorizado' ? 'is-ok' : ($leave['estatus'] === 'pendiente' ? 'is-warn' : 'is-danger') }}">{{ $leave['estatus_label'] }}</span>
+                                    </td>
+                                    <td>{{ filled($leave['nota']) ? $leave['nota'] : '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="socap-table-empty">Sin vacaciones ni ausencias registradas en el periodo.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </article>
 
             <footer class="socap-footnote">
                 <strong>Folio de exhibición:</strong> EXP-{{ now()->format('Y') }}-{{ str_pad($report['employee']->id, 5, '0', STR_PAD_LEFT) }}
