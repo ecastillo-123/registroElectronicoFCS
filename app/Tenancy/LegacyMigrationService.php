@@ -483,14 +483,19 @@ class LegacyMigrationService
                 }
             }
 
-            $central = DB::connection((string) config('tenancy.central_connection', 'central'));
-            $companyConflicts = $central->table('companies')
-                ->where('slug', (string) config('tenancy.legacy.slug', 'federacion-centro-sur'))
-                ->orWhere('db_name', (string) config('tenancy.legacy.db_name', 'checador'))
-                ->count();
+            $centralConnection = (string) config('tenancy.central_connection', 'central');
+            $central = DB::connection($centralConnection);
+            $centralSchema = Schema::connection($centralConnection);
+
+            $companyConflicts = $centralSchema->hasTable('companies')
+                ? $central->table('companies')
+                    ->where('slug', (string) config('tenancy.legacy.slug', 'federacion-centro-sur'))
+                    ->orWhere('db_name', (string) config('tenancy.legacy.db_name', 'checador'))
+                    ->count()
+                : 0;
 
             $userConflicts = 0;
-            if ($schema->hasTable('users')) {
+            if ($centralSchema->hasTable('users') && $schema->hasTable('users')) {
                 $ids = $db->table('users')->pluck('id')->all();
                 $emails = $db->table('users')->whereNotNull('email')->pluck('email')->all();
 

@@ -614,4 +614,35 @@ class LegacyMigrationTest extends TestCase
 
         $this->assertNull(Company::query()->where('slug', 'federacion-centro-sur')->first());
     }
+
+    public function test_dry_run_and_migration_work_with_unmigrated_central_database(): void
+    {
+        config([
+            'database.connections.central' => [
+                'driver' => 'sqlite',
+                'database' => ':memory:',
+                'prefix' => '',
+                'foreign_key_constraints' => true,
+            ],
+        ]);
+        DB::purge('central');
+
+        $this->createLegacySchema();
+        $this->seedLegacyData();
+
+        $dryRun = $this->service()->migrate(dryRun: true);
+
+        $this->assertFalse($dryRun['applied']);
+        $this->assertFalse(Schema::connection('central')->hasTable('companies'));
+        $this->assertFalse(Schema::connection('central')->hasTable('users'));
+
+        $result = $this->service()->migrate();
+
+        $this->assertTrue($result['applied']);
+        $this->assertTrue(Schema::connection('central')->hasTable('companies'));
+        $this->assertSame(
+            'active',
+            Company::query()->where('slug', 'federacion-centro-sur')->value('status'),
+        );
+    }
 }
