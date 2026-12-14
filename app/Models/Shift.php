@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Tenancy\TenantModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Shift extends Model
+class Shift extends TenantModel
 {
     use HasFactory;
 
@@ -14,5 +14,8 @@ class Shift extends Model
 
     protected $casts = ['activo' => 'boolean', 'horas_semanales' => 'decimal:2', 'horas_diarias' => 'decimal:2'];
 
-    public function employees(): HasMany { return $this->hasMany(Employee::class); }
+    public function employees(): HasMany
+    {
+        return $this->hasMany(Employee::class);
+    }
 }

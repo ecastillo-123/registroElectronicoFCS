@@ -10,13 +10,23 @@ class Company extends Model
 {
     use HasFactory;
 
+    protected $connection = 'central';
+
     protected $fillable = [
         'nombre',
         'direccion',
+        'slug',
+        'db_name',
+        'status',
     ];
 
-    public function workCenters(): HasMany
+    public function memberships(): HasMany
     {
-        return $this->hasMany(WorkCenter::class);
+        return $this->hasMany(Membership::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === 'active';
     }
 }

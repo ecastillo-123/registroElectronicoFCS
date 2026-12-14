@@ -2,12 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Tenancy\TenantModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class Device extends Model
+class Device extends TenantModel
 {
     use HasFactory;
 
@@ -28,11 +27,6 @@ class Device extends Model
         'activo' => 'boolean',
         'ultima_conexion_at' => 'datetime',
     ];
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
 
     public function checkIns(): HasMany
     {

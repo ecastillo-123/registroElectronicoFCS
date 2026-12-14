@@ -100,7 +100,7 @@
                     <td class="tipo-{{ $checkIn->tipo }}">{{ ucfirst((string) $checkIn->tipo) }}</td>
                     <td>{{ $checkIn->employee?->numero_empleado ?? '—' }}</td>
                     <td>{{ $checkIn->employee?->nombre_completo ?? '—' }}</td>
-                    <td>{{ $checkIn->workCenter?->company?->nombre ?? '—' }}</td>
+                    <td>{{ $empresa ?? '—' }}</td>
                     <td>{{ $checkIn->workCenter?->nombre ?? '—' }}</td>
                     <td>{{ $checkIn->device ? $checkIn->device->modelo : '—' }}</td>
                     <td>{{ $checkIn->workCenter?->direccion ?? '—' }}</td>

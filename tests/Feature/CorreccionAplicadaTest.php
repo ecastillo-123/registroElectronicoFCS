@@ -9,18 +9,18 @@ use App\Models\AttendanceCorrectionEffect;
 use App\Models\CheckIn;
 use App\Models\CorrectionRequest;
 use App\Models\Employee;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkCenter;
 use App\Services\CorrectionService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
 class CorreccionAplicadaTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithTenancy;
 
     private User $admin;
 
@@ -39,11 +39,14 @@ class CorreccionAplicadaTest extends TestCase
 
         $this->admin = User::create([
             'name' => 'Administrador',
+            'username' => 'admin_correccion',
             'email' => 'admin@test.test',
             'password' => 'password',
             'is_active' => true,
+            'must_change_password' => false,
         ]);
         $this->admin->assignRole('admin');
+        $this->createMembership($this->admin, $this->defaultCompany, 'admin');
 
         $centro = WorkCenter::create([
             'nombre' => 'Planta',
@@ -61,6 +64,7 @@ class CorreccionAplicadaTest extends TestCase
             'hora_entrada' => '08:00:00',
             'hora_salida' => '17:00:00',
             'activo' => true,
+            'central_user_id' => $this->admin->getKey(),
         ]);
     }
 
@@ -114,7 +118,7 @@ class CorreccionAplicadaTest extends TestCase
         $this->assertDatabaseHas('correction_actions', [
             'correction_request_id' => $correction->id,
             'accion' => 'aprobado',
-        ]);
+        ], 'tenant');
 
         $this->assertSame('aprobado', $correction->fresh()->estado);
     }
@@ -155,7 +159,7 @@ class CorreccionAplicadaTest extends TestCase
         $checkIn->refresh();
         $this->assertSame('entrada', $checkIn->tipo);
         $this->assertTrue($checkIn->fecha_dispositivo->equalTo($fechaOriginal));
-        $this->assertDatabaseCount('attendance_correction_effects', 0);
+        $this->assertDatabaseCount('attendance_correction_effects', 0, 'tenant');
         $this->assertSame('rechazado', $correction->fresh()->estado);
     }
 
@@ -185,7 +189,7 @@ class CorreccionAplicadaTest extends TestCase
         // El detalle muestra la fecha de resolucion de la solicitud, no la de creacion
         // del efecto.
         $this->assertStringContainsString(
-            'Aprobado el ' . $correction->fresh()->aprobado_at->format('d/m/Y H:i'),
+            'Aprobado el '.$correction->fresh()->aprobado_at->format('d/m/Y H:i'),
             $html,
         );
     }
@@ -223,7 +227,7 @@ class CorreccionAplicadaTest extends TestCase
         $this->assertSame('aprobado', $correction->fresh()->estado);
         $this->assertSame('salida', $checkIn->fresh()->tipo);
 
-        $this->assertDatabaseCount('attendance_correction_effects', 1);
+        $this->assertDatabaseCount('attendance_correction_effects', 1, 'tenant');
 
         $effect = AttendanceCorrectionEffect::where('correction_request_id', $correction->id)->firstOrFail();
         $this->assertSame('salida', $effect->tipo);

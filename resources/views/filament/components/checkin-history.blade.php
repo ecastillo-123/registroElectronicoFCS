@@ -11,7 +11,7 @@
             <article class="chg-item" role="listitem">
                 <div class="chg-item-head">
                     <strong>Aprobado el {{ $effect->correctionRequest?->aprobado_at?->format('d/m/Y H:i') ?? $effect->created_at?->format('d/m/Y H:i') ?? '—' }}</strong>
-                    <span>Autorizó: {{ $effect->correctionRequest?->approver?->name ?? '—' }}</span>
+                    <span>Autorizó: {{ app(\App\Services\EmployeeResolver::class)->userById($effect->correctionRequest?->aprobado_por)?->name ?? '—' }}</span>
                 </div>
                 <div class="chg-diff">
                     <div>

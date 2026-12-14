@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CheckIn;
+use App\Tenancy\TenantManager;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Collection;
 use OpenSpout\Common\Entity\Row;
@@ -57,6 +58,12 @@ class CheckInExporter
             'Validado en',
         ]));
 
+        $resolver = app(EmployeeResolver::class);
+        $users = $resolver->usersByIds(
+            $records->pluck('user_id')->merge($records->pluck('validado_por'))->filter()->all()
+        );
+        $empresa = app(TenantManager::class)->connectedCompany()?->nombre ?? '';
+
         foreach ($records as $checkIn) {
             $writer->addRow(Row::fromValues([
                 $checkIn->created_at?->format('d/m/Y'),
@@ -64,8 +71,8 @@ class CheckInExporter
                 ucfirst((string) $checkIn->tipo),
                 $checkIn->employee?->numero_empleado ?? '',
                 $checkIn->employee?->nombre_completo ?? '',
-                $checkIn->workCenter?->company?->nombre ?? '',
-                $checkIn->user?->email ?? '',
+                $empresa,
+                $users->get($checkIn->user_id)?->email ?? '',
                 $checkIn->workCenter?->nombre ?? '',
                 $checkIn->device ? trim($checkIn->device->marca.' '.$checkIn->device->modelo) : '',
                 $checkIn->workCenter?->direccion ?? '',
@@ -76,7 +83,7 @@ class CheckInExporter
                 $checkIn->dentro_rango ? 'Dentro' : 'Fuera',
                 $checkIn->nota ?? '',
                 $checkIn->estado_label,
-                $checkIn->validator?->name ?? '',
+                $users->get($checkIn->validado_por)?->name ?? '',
                 $checkIn->validado_at?->format('d/m/Y H:i:s') ?? '',
             ]));
         }
@@ -96,6 +103,7 @@ class CheckInExporter
         $pdf = Pdf::loadView('filament.exports.checkins-pdf', [
             'records' => $records,
             'filtros' => $metadatos,
+            'empresa' => app(TenantManager::class)->connectedCompany()?->nombre ?? '—',
             'generado_en' => now(),
         ])
             ->setPaper('letter', 'landscape')

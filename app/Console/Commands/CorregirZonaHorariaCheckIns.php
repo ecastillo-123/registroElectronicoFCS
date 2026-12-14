@@ -5,34 +5,32 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\CheckIn;
+use App\Models\Company;
+use App\Tenancy\TenantManager;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 
 class CorregirZonaHorariaCheckIns extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'checkins:corregir-zona-horaria
                             {--id=* : IDs de checadas a corregir (obligatorio al usar --apply)}
-                            {--apply : Escribe los cambios; sin esta bandera solo muestra el plan}';
+                            {--apply : Escribe los cambios; sin esta bandera solo muestra el plan}
+                            {--tenant= : Slug de la cooperativa}
+                            {--all-tenants : Ejecutar en todos los tenants activos}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
     protected $description = 'Corrige fecha_dispositivo y pending_checkin_datetime guardadas como reloj UTC sin convertir a la zona de la app';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle(): int
+    public function handle(TenantManager $tenants): int
     {
         $ids = array_values(array_unique(array_map('intval', (array) $this->option('id'))));
         $apply = (bool) $this->option('apply');
+
+        $companies = $this->resolveCompanies();
+
+        if ($companies === null) {
+            return self::FAILURE;
+        }
 
         if ($apply && $ids === []) {
             $this->error('Con --apply hay que indicar explicitamente los IDs (--id=1 --id=2 ...). No se escribio nada.');
@@ -40,6 +38,20 @@ class CorregirZonaHorariaCheckIns extends Command
             return self::FAILURE;
         }
 
+        foreach ($companies as $company) {
+            $tenants->runFor($company, function () use ($company, $ids, $apply): void {
+                $this->procesarTenant($company, $ids, $apply);
+            });
+        }
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * @param  list<int>  $ids
+     */
+    private function procesarTenant(Company $company, array $ids, bool $apply): void
+    {
         $query = CheckIn::query()->whereNotNull('fecha_dispositivo');
 
         if ($ids !== []) {
@@ -49,9 +61,9 @@ class CorregirZonaHorariaCheckIns extends Command
         $checkIns = $query->orderBy('id')->get();
 
         if ($checkIns->isEmpty()) {
-            $this->warn('No se encontraron checadas que cumplan el criterio.');
+            $this->warn("[{$company->slug}] No se encontraron checadas que cumplan el criterio.");
 
-            return self::SUCCESS;
+            return;
         }
 
         $tz = (string) config('app.timezone');
@@ -83,10 +95,7 @@ class CorregirZonaHorariaCheckIns extends Command
             ];
 
             if ($apply && $hayCambio) {
-                // Solo se tocan las dos columnas de fecha; no se altera updated_at
-                // ni se disparan observers, para no generar cambios laterales.
                 $checkIn->timestamps = false;
-
                 $checkIn->fecha_dispositivo = $fechaNueva;
 
                 if ($pendienteNueva !== null) {
@@ -104,26 +113,49 @@ class CorregirZonaHorariaCheckIns extends Command
 
         $this->newLine();
         $this->info(
-            ($apply ? 'APLICADO' : 'SIMULACION (dry-run)')
-            . " — filas con cambio: " . count($idsConCambio) . " de {$checkIns->count()}"
+            "[{$company->slug}] ".($apply ? 'APLICADO' : 'SIMULACION (dry-run)')
+            .' — filas con cambio: '.count($idsConCambio)." de {$checkIns->count()}"
         );
 
         if (! $apply) {
-            $this->comment('No se escribio nada en la base de datos.');
+            $this->comment("[{$company->slug}] No se escribio nada en la base de datos.");
 
             if ($idsConCambio !== []) {
                 $argumentos = implode(' ', array_map(fn (int $id): string => "--id={$id}", $idsConCambio));
-                $this->comment('Para aplicarlo: php artisan checkins:corregir-zona-horaria --apply ' . $argumentos);
+                $this->comment('Para aplicarlo: php artisan checkins:corregir-zona-horaria --tenant='.$company->slug.' --apply '.$argumentos);
             }
         }
-
-        return self::SUCCESS;
     }
 
     /**
-     * El valor almacenado es un reloj UTC que nunca se convirtio. Se reinterpreta
-     * como UTC y se pasa a la zona horaria de la aplicacion.
+     * @return Collection<int, Company>|null
      */
+    private function resolveCompanies(): ?Collection
+    {
+        $slug = $this->option('tenant');
+        $all = (bool) $this->option('all-tenants');
+
+        if (filled($slug) && ! $all) {
+            $company = Company::query()->where('slug', $slug)->where('status', 'active')->first();
+
+            if (! $company) {
+                $this->error("No se encontró una cooperativa activa con slug [{$slug}].");
+
+                return null;
+            }
+
+            return collect([$company]);
+        }
+
+        if ($all) {
+            return Company::query()->where('status', 'active')->orderBy('id')->get();
+        }
+
+        $this->error('Debes indicar --tenant=slug o --all-tenants. No se escribió nada.');
+
+        return null;
+    }
+
     private function reinterpretarUtcComoLocal(string $valor, string $tz): string
     {
         return Carbon::createFromFormat('Y-m-d H:i:s', $valor, 'UTC')

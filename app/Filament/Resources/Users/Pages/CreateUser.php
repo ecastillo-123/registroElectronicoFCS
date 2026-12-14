@@ -3,33 +3,38 @@
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Resources\Users\UserResource;
-use App\Models\Employee;
-use App\Models\User;
+use App\Services\TenantUserService;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\CreateRecord;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Model;
 
 class CreateUser extends CreateRecord
 {
     protected static string $resource = UserResource::class;
 
-    protected function mutateFormDataBeforeCreate(array $data): array
+    public ?string $temporaryUsername = null;
+
+    public ?string $temporaryPassword = null;
+
+    protected function handleRecordCreation(array $data): Model
     {
-        $employee = Employee::find($data['employee_id'] ?? null);
+        $result = app(TenantUserService::class)->create(auth()->user(), $data);
 
-        if (! $employee?->email) {
-            throw ValidationException::withMessages([
-                'employee_id' => 'El colaborador seleccionado debe tener un correo electrónico registrado.',
-            ]);
+        $this->temporaryUsername = $result['user']->username;
+        $this->temporaryPassword = $result['temporary_password'];
+
+        return $result['user'];
+    }
+
+    protected function getCreatedNotification(): ?Notification
+    {
+        if ($this->temporaryPassword === null) {
+            return parent::getCreatedNotification();
         }
 
-        if (User::query()->where('email', $employee->email)->exists()) {
-            throw ValidationException::withMessages([
-                'employee_id' => "Ya existe un usuario con el correo «{$employee->email}».",
-            ]);
-        }
-
-        $data['email'] = $employee->email;
-
-        return $data;
+        return Notification::make()
+            ->title('Usuario creado')
+            ->body("Usuario: {$this->temporaryUsername} · Contraseña temporal (se muestra una sola vez): {$this->temporaryPassword}")
+            ->success();
     }
 }

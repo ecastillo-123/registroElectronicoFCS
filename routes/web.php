@@ -10,19 +10,19 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'password.changed', 'tenant.resolve'])->group(function () {
     Route::get('/admin/documentos/{documento}/ver', [DocumentoPdfController::class, 'ver'])
         ->name('admin.documentos.ver');
 
     Route::get('/admin/documentos/{documento}/descargar', [DocumentoPdfController::class, 'descargar'])
         ->name('admin.documentos.descargar');
+
+    Route::get('/admin/expediente/pdf', [ExpedientePdfController::class, 'show'])
+        ->name('admin.expediente.pdf');
+
+    Route::get('/admin/vacaciones-ausencias/pdf', [VacacionesAusenciasPdfController::class, 'show'])
+        ->name('admin.vacaciones-ausencias.pdf');
+
+    Route::get('/admin/reportes/generar', [ReportController::class, 'generar'])
+        ->name('admin.reportes.generar');
 });
-
-Route::middleware('auth')->get('/admin/expediente/pdf', [ExpedientePdfController::class, 'show'])
-    ->name('admin.expediente.pdf');
-
-Route::middleware('auth')->get('/admin/vacaciones-ausencias/pdf', [VacacionesAusenciasPdfController::class, 'show'])
-    ->name('admin.vacaciones-ausencias.pdf');
-
-Route::middleware('auth')->get('/admin/reportes/generar', [ReportController::class, 'generar'])
-    ->name('admin.reportes.generar');

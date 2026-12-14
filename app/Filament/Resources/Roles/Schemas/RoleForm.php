@@ -2,11 +2,12 @@
 
 namespace App\Filament\Resources\Roles\Schemas;
 
+use App\Models\Permission;
+use App\Models\Role;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
-use Spatie\Permission\Models\Permission;
 
 class RoleForm
 {
@@ -21,6 +22,7 @@ class RoleForm
                             ->label('Nombre')
                             ->required()
                             ->unique(ignoreRecord: true)
+                            ->notIn(Role::CENTRAL_SHARED_ROLES)
                             ->maxLength(255),
                         CheckboxList::make('permissions')
                             ->label('Permisos')

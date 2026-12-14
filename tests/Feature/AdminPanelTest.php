@@ -4,27 +4,26 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\CheckIns\CheckInResource;
 use App\Filament\Resources\CheckIns\Pages\ListCheckIns;
-use App\Filament\Resources\CompanyResource\Pages\CreateCompany;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\WorkCenterResource\Pages\CreateWorkCenter;
 use App\Models\CheckIn;
-use App\Models\Company;
 use App\Models\Device;
 use App\Models\Employee;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkCenter;
 use App\Services\CheckInExporter;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Filament\Facades\Filament;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
 class AdminPanelTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithTenancy;
 
     private function crearAdmin(): User
     {
@@ -45,11 +44,14 @@ class AdminPanelTest extends TestCase
 
         $user = User::create([
             'name' => 'Admin',
-            'email' => 'admin@test.test',
+            'username' => 'admin_'.bin2hex(random_bytes(3)),
+            'email' => 'admin_'.bin2hex(random_bytes(3)).'@test.test',
             'password' => 'password',
             'is_active' => true,
+            'must_change_password' => false,
         ]);
         $user->assignRole('admin');
+        $this->createMembership($user, $this->defaultCompany, 'admin');
 
         return $user;
     }
@@ -70,7 +72,7 @@ class AdminPanelTest extends TestCase
             'work_center_id' => $centro->id,
             'activo' => true,
         ]);
-        $admin->update(['employee_id' => $empleado->id]);
+        $empleado->update(['central_user_id' => $admin->getKey()]);
 
         return [$centro, $empleado];
     }
@@ -88,7 +90,6 @@ class AdminPanelTest extends TestCase
         $this->actingAs($admin);
 
         $this->get('/admin')->assertOk();
-        $this->get('/admin/companies')->assertOk();
         $this->get('/admin/work-centers')->assertOk();
         $this->get('/admin/work-centers/create')->assertOk();
         $this->get('/admin/employees')->assertOk();
@@ -104,9 +105,19 @@ class AdminPanelTest extends TestCase
 
         $user = User::create([
             'name' => 'Revisor',
-            'email' => 'revisor@test.test',
+            'username' => 'revisor_'.bin2hex(random_bytes(3)),
+            'email' => 'revisor_'.bin2hex(random_bytes(3)).'@test.test',
             'password' => 'password',
             'is_active' => true,
+            'must_change_password' => false,
+        ]);
+        $this->createMembership($user, $this->defaultCompany, 'consulta');
+        Employee::create([
+            'numero_empleado' => 'EMP-NOPERM-'.bin2hex(random_bytes(3)),
+            'nombre' => 'Sin',
+            'apellido_paterno' => 'Permisos',
+            'activo' => true,
+            'central_user_id' => $user->getKey(),
         ]);
 
         $this->actingAs($user);
@@ -147,13 +158,8 @@ class AdminPanelTest extends TestCase
         $admin = $this->crearAdmin();
         $this->actingAs($admin);
 
-        $empresa = Company::create([
-            'nombre' => 'Empresa Principal',
-        ]);
-
         Livewire::test(CreateWorkCenter::class)
             ->fillForm([
-                'company_id' => $empresa->id,
                 'nombre' => 'Casa',
                 'direccion' => 'Santa Elena #226, Jiutepec',
                 'radio_metros' => 100,
@@ -166,27 +172,35 @@ class AdminPanelTest extends TestCase
 
         $this->assertDatabaseHas('work_centers', [
             'nombre' => 'Casa',
-            'company_id' => $empresa->id,
             'lat' => 18.9224536,
             'lng' => -99.1815521,
-        ]);
+        ], 'tenant');
     }
 
     public function test_crear_usuario_toma_correo_del_empleado(): void
     {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
         $admin = $this->crearAdmin();
         [, $empleado] = $this->datosDemo($admin);
-        $empleado->update(['email' => 'juan.perez@checador.test']);
 
-        $rol = Role::firstOrCreate(['name' => 'consulta']);
+        $nuevoEmpleado = Employee::create([
+            'numero_empleado' => 'EMP-USER',
+            'nombre' => 'Juan',
+            'apellido_paterno' => 'Pérez',
+            'email' => 'juan.perez@checador.test',
+            'work_center_id' => $empleado->work_center_id,
+            'activo' => true,
+        ]);
 
         $this->actingAs($admin);
 
         Livewire::test(CreateUser::class)
             ->fillForm([
                 'name' => 'Juan Pérez',
-                'employee_id' => $empleado->id,
-                'roles' => [$rol->id],
+                'username' => 'juan.perez',
+                'email' => '',
+                'role' => 'consulta',
+                'employee_id' => $nuevoEmpleado->id,
                 'password' => 'secret123',
                 'is_active' => true,
             ])
@@ -194,9 +208,14 @@ class AdminPanelTest extends TestCase
             ->assertHasNoFormErrors();
 
         $this->assertDatabaseHas('users', [
+            'username' => 'juan.perez',
             'email' => 'juan.perez@checador.test',
-            'employee_id' => $empleado->id,
-        ]);
+            'must_change_password' => 1,
+        ], 'central');
+        $this->assertSame(
+            User::query()->where('username', 'juan.perez')->value('id'),
+            $nuevoEmpleado->fresh()->central_user_id,
+        );
     }
 
     public function test_tabla_checadas_muestra_texto_compacto(): void
@@ -245,25 +264,6 @@ class AdminPanelTest extends TestCase
         $this->assertStringContainsString('data-lng="-103.349609', $html);
     }
 
-    public function test_empresa_se_puede_crear_desde_crud(): void
-    {
-        $admin = $this->crearAdmin();
-        $this->actingAs($admin);
-
-        Livewire::test(CreateCompany::class)
-            ->fillForm([
-                'nombre' => 'Empresa Norte',
-                'direccion' => 'Av. Norte 500, Monterrey, N.L.',
-            ])
-            ->call('create')
-            ->assertHasNoFormErrors();
-
-        $this->assertDatabaseHas('companies', [
-            'nombre' => 'Empresa Norte',
-            'direccion' => 'Av. Norte 500, Monterrey, N.L.',
-        ]);
-    }
-
     public function test_empleado_se_puede_crear_con_datos_de_trabajador(): void
     {
         $admin = $this->crearAdmin();
@@ -299,7 +299,7 @@ class AdminPanelTest extends TestCase
             'area' => 'Línea 1',
             'horario_asignado' => '06:00 – 14:00',
             'device_id' => $device->id,
-        ]);
+        ], 'tenant');
     }
 
     public function test_consulta_solo_ve_sus_checadas(): void
@@ -307,10 +307,7 @@ class AdminPanelTest extends TestCase
         $admin = $this->crearAdmin();
         Role::firstOrCreate(['name' => 'consulta']);
 
-        $empresa = Company::create(['nombre' => 'Empresa Principal']);
-
         $centroA = WorkCenter::create([
-            'company_id' => $empresa->id,
             'nombre' => 'Centro A',
             'lat' => 20.1,
             'lng' => -103.1,
@@ -318,7 +315,6 @@ class AdminPanelTest extends TestCase
             'activo' => true,
         ]);
         $centroB = WorkCenter::create([
-            'company_id' => $empresa->id,
             'nombre' => 'Centro B',
             'lat' => 20.2,
             'lng' => -103.2,
@@ -343,12 +339,15 @@ class AdminPanelTest extends TestCase
 
         $consulta = User::create([
             'name' => 'Consulta',
+            'username' => 'consulta_panel',
             'email' => 'consulta@test.test',
             'password' => 'password',
-            'employee_id' => $empleadoA->id,
             'is_active' => true,
+            'must_change_password' => false,
         ]);
         $consulta->assignRole('consulta');
+        $this->createMembership($consulta, $this->defaultCompany, 'consulta');
+        $empleadoA->update(['central_user_id' => $consulta->getKey()]);
 
         $checadaPropia = CheckIn::create([
             'employee_id' => $empleadoA->id,
@@ -382,10 +381,7 @@ class AdminPanelTest extends TestCase
         $this->crearAdmin();
         Role::firstOrCreate(['name' => 'revisor']);
 
-        $empresa = Company::create(['nombre' => 'Empresa Principal']);
-
         $centroA = WorkCenter::create([
-            'company_id' => $empresa->id,
             'nombre' => 'Centro A',
             'lat' => 20.1,
             'lng' => -103.1,
@@ -393,7 +389,6 @@ class AdminPanelTest extends TestCase
             'activo' => true,
         ]);
         $centroB = WorkCenter::create([
-            'company_id' => $empresa->id,
             'nombre' => 'Centro B',
             'lat' => 20.2,
             'lng' => -103.2,
@@ -418,16 +413,19 @@ class AdminPanelTest extends TestCase
 
         $revisor = User::create([
             'name' => 'Revisor',
-            'email' => 'revisor@test.test',
+            'username' => 'revisor_panel',
+            'email' => 'revisor_panel@test.test',
             'password' => 'password',
-            'employee_id' => $empleadoA->id,
             'is_active' => true,
+            'must_change_password' => false,
         ]);
         $revisor->assignRole('revisor');
+        $this->createMembership($revisor, $this->defaultCompany, 'revisor');
+        $empleadoA->update(['central_user_id' => $revisor->getKey()]);
 
         $checadaCentroA = CheckIn::create([
             'employee_id' => $empleadoA->id,
-            'user_id' => $empleadoA->user()->first()?->id ?? $revisor->id,
+            'user_id' => $revisor->id,
             'work_center_id' => $centroA->id,
             'tipo' => 'entrada',
             'lat' => 20.1,
@@ -532,7 +530,7 @@ class AdminPanelTest extends TestCase
             ->assertActionVisible('exportar_excel')
             ->assertActionVisible('exportar_pdf');
 
-        $records = CheckIn::with(['employee', 'user', 'device', 'workCenter', 'validator'])->get();
+        $records = CheckIn::with(['employee', 'device', 'workCenter'])->get();
 
         $excel = CheckInExporter::excel($records, []);
         $this->assertEquals(200, $excel->getStatusCode());

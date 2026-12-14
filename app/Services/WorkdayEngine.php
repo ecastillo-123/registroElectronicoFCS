@@ -6,7 +6,6 @@ use App\Models\Employee;
 use App\Models\RuleSet;
 use App\Models\WorkdayCalculation;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class WorkdayEngine
 {
@@ -22,6 +21,7 @@ class WorkdayEngine
 
         $effective = $punches->map(function ($punch) use ($corrections): array {
             $effect = $corrections->get($punch->id)?->effect;
+
             return ['tipo' => $effect?->tipo ?? $punch->tipo, 'fecha' => $effect?->fecha_hora ?? $punch->created_at];
         });
 
@@ -48,22 +48,35 @@ class WorkdayEngine
     {
         $result = $this->calculate($employee, $date);
         $rule = $result['rule'];
-        return WorkdayCalculation::updateOrCreate(
-            ['employee_id' => $employee->id, 'fecha' => $date->toDateString()],
-            [
-                'rule_set_id' => $rule?->id,
-                'version_regla' => $rule?->version,
-                'minutos_programados' => (int) round($result['dailyHours'] * 60),
-                'minutos_brutos' => $result['gross'],
-                'minutos_descanso' => $result['break'],
-                'minutos_trabajados' => $result['worked'],
-                'minutos_ordinarios' => $result['ordinary'],
-                'minutos_extra' => $result['overtime'],
-                'minutos_retardo' => $result['late'],
-                'estado' => $result['effective']->contains(fn (array $punch) => $punch['tipo'] === 'entrada') && $result['effective']->contains(fn (array $punch) => $punch['tipo'] === 'salida') ? 'calculado' : 'incompleto',
-                'detalles' => ['regla' => $rule?->parametros, 'chequeos' => $result['effective']->map(fn (array $punch) => ['tipo' => $punch['tipo'], 'fecha' => $punch['fecha']->toISOString()])->values()],
-                'calculado_at' => now(),
-            ],
-        );
+        $attributes = [
+            'rule_set_id' => $rule?->id,
+            'version_regla' => $rule?->version,
+            'minutos_programados' => (int) round($result['dailyHours'] * 60),
+            'minutos_brutos' => $result['gross'],
+            'minutos_descanso' => $result['break'],
+            'minutos_trabajados' => $result['worked'],
+            'minutos_ordinarios' => $result['ordinary'],
+            'minutos_extra' => $result['overtime'],
+            'minutos_retardo' => $result['late'],
+            'estado' => $result['effective']->contains(fn (array $punch) => $punch['tipo'] === 'entrada') && $result['effective']->contains(fn (array $punch) => $punch['tipo'] === 'salida') ? 'calculado' : 'incompleto',
+            'detalles' => ['regla' => $rule?->parametros, 'chequeos' => $result['effective']->map(fn (array $punch) => ['tipo' => $punch['tipo'], 'fecha' => $punch['fecha']->toISOString()])->values()],
+            'calculado_at' => now(),
+        ];
+
+        $existing = WorkdayCalculation::query()
+            ->where('employee_id', $employee->getKey())
+            ->whereDate('fecha', $date->toDateString())
+            ->first();
+
+        if ($existing !== null) {
+            $existing->fill($attributes)->save();
+
+            return $existing;
+        }
+
+        return WorkdayCalculation::create($attributes + [
+            'employee_id' => $employee->getKey(),
+            'fecha' => $date->toDateString(),
+        ]);
     }
 }

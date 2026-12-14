@@ -2,14 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Tenancy\TenantModel;
 use App\Services\ClasificadorHorario;
+use App\Services\EmployeeResolver;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class CheckIn extends Model
+class CheckIn extends TenantModel
 {
     use HasFactory;
 
@@ -79,11 +80,6 @@ class CheckIn extends Model
         return $this->belongsTo(Employee::class);
     }
 
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
     public function device(): BelongsTo
     {
         return $this->belongsTo(Device::class);
@@ -99,11 +95,6 @@ class CheckIn extends Model
         return $this->hasMany(AttendanceCorrectionEffect::class);
     }
 
-    public function validator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'validado_por');
-    }
-
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
         if (! $user) {
@@ -111,11 +102,13 @@ class CheckIn extends Model
         }
 
         if ($user->hasRole('consulta')) {
-            $query->where(function (Builder $query) use ($user): void {
+            $employee = app(EmployeeResolver::class)->forUser($user);
+
+            $query->where(function (Builder $query) use ($user, $employee): void {
                 $query->where('user_id', $user->getKey());
 
-                if ($user->employee_id) {
-                    $query->orWhere('employee_id', $user->employee_id);
+                if ($employee) {
+                    $query->orWhere('employee_id', $employee->getKey());
                 }
             });
 
@@ -123,7 +116,8 @@ class CheckIn extends Model
         }
 
         if ($user->hasRole('revisor')) {
-            $workCenterId = $user->employee?->work_center_id;
+            $employee = app(EmployeeResolver::class)->forUser($user);
+            $workCenterId = $employee?->work_center_id;
 
             if ($workCenterId) {
                 $query->where('work_center_id', $workCenterId);

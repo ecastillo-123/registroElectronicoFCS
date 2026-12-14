@@ -2,14 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Tenancy\TenantModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-class Employee extends Model
+class Employee extends TenantModel
 {
     use HasFactory;
 
@@ -22,6 +21,7 @@ class Employee extends Model
         'telefono',
         'work_center_id',
         'activo',
+        'central_user_id',
         'identificador_unico',
         'fecha_activacion',
         'puesto',
@@ -58,11 +58,6 @@ class Employee extends Model
     public function device(): BelongsTo
     {
         return $this->belongsTo(Device::class);
-    }
-
-    public function user(): HasOne
-    {
-        return $this->hasOne(User::class);
     }
 
     public function checkIns(): HasMany

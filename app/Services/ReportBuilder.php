@@ -167,11 +167,14 @@ class ReportBuilder
     private function incidencias(CarbonInterface $desde, CarbonInterface $hasta, ?int $employeeId): array
     {
         $records = Incident::query()
-            ->with(['employee', 'checkIn', 'requester', 'approver'])
+            ->with(['employee', 'checkIn'])
             ->whereBetween('created_at', [$desde->copy()->startOfDay(), $hasta->copy()->endOfDay()])
             ->when($employeeId, fn ($query) => $query->where('employee_id', $employeeId))
             ->orderBy('created_at')
             ->get();
+
+        $resolver = app(EmployeeResolver::class);
+        $approvers = $resolver->usersByIds($records->pluck('aprobado_por')->filter()->all());
 
         $filas = $records->map(fn (Incident $incident): array => [
             'fecha' => $incident->created_at?->format('d/m/Y H:i') ?? '—',
@@ -180,7 +183,7 @@ class ReportBuilder
             'estado' => $incident->estado_label,
             'motivo' => $incident->motivo ?? '—',
             'registro' => $incident->check_in_id ? '#'.$incident->check_in_id : '—',
-            'aprobado_por' => $incident->approver?->name ?? '—',
+            'aprobado_por' => $approvers->get($incident->aprobado_por)?->name ?? '—',
             'resolucion' => $incident->aprobado_at?->format('d/m/Y H:i') ?? '—',
         ])->all();
 
@@ -207,11 +210,14 @@ class ReportBuilder
     private function correcciones(CarbonInterface $desde, CarbonInterface $hasta, ?int $employeeId): array
     {
         $records = CorrectionRequest::query()
-            ->with(['employee', 'checkIn', 'requester', 'approver', 'effect'])
+            ->with(['employee', 'checkIn', 'effect'])
             ->whereBetween('created_at', [$desde->copy()->startOfDay(), $hasta->copy()->endOfDay()])
             ->when($employeeId, fn ($query) => $query->where('employee_id', $employeeId))
             ->orderBy('created_at')
             ->get();
+
+        $resolver = app(EmployeeResolver::class);
+        $approvers = $resolver->usersByIds($records->pluck('aprobado_por')->filter()->all());
 
         $filas = $records->map(fn (CorrectionRequest $correction): array => [
             'solicitada' => $correction->created_at?->format('d/m/Y H:i') ?? '—',
@@ -221,7 +227,7 @@ class ReportBuilder
             'fecha_propuesta' => $correction->fecha_hora_propuesta?->format('d/m/Y H:i') ?? '—',
             'estado' => $correction->estado_label,
             'motivo' => $correction->motivo ?? '—',
-            'aprobado_por' => $correction->approver?->name ?? '—',
+            'aprobado_por' => $approvers->get($correction->aprobado_por)?->name ?? '—',
             'resolucion' => $correction->aprobado_at?->format('d/m/Y H:i') ?? '—',
         ])->all();
 
@@ -302,9 +308,9 @@ class ReportBuilder
         }
 
         $eventos = collect();
+        $resolver = app(EmployeeResolver::class);
 
         $checkIns = CheckIn::query()
-            ->with('user')
             ->where('employee_id', $employee->id)
             ->whereRaw('COALESCE(fecha_dispositivo, created_at) BETWEEN ? AND ?', [
                 $desde->copy()->startOfDay()->toDateTimeString(),
@@ -318,13 +324,12 @@ class ReportBuilder
                 'fecha' => ($checkIn->fecha_dispositivo ?? $checkIn->created_at)?->format('d/m/Y H:i') ?? '—',
                 'evento' => 'Registro de jornada',
                 'detalle' => ucfirst((string) $checkIn->tipo).' · '.$checkIn->dentro_rango_label.' del área · #'.$checkIn->id,
-                'actor' => $checkIn->user?->email ?? '—',
+                'actor' => $resolver->userById($checkIn->user_id)?->email ?? '—',
                 'estado' => $checkIn->estado_label,
             ]);
         }
 
         $corrections = CorrectionRequest::query()
-            ->with(['approver', 'requester'])
             ->where('employee_id', $employee->id)
             ->whereBetween('created_at', [$desde->copy()->startOfDay(), $hasta->copy()->endOfDay()])
             ->get();
@@ -335,13 +340,12 @@ class ReportBuilder
                 'fecha' => $correction->created_at?->format('d/m/Y H:i') ?? '—',
                 'evento' => 'Solicitud de corrección',
                 'detalle' => 'Propuesta: '.ucfirst((string) $correction->tipo_propuesto).' · '.($correction->motivo ?? 'Sin motivo').' · #'.$correction->id,
-                'actor' => $correction->approver?->name ?? $correction->requester?->name ?? '—',
+                'actor' => $resolver->userById($correction->aprobado_por)?->name ?? $resolver->userById($correction->solicitado_por)?->name ?? '—',
                 'estado' => $correction->estado_label,
             ]);
         }
 
         $incidents = Incident::query()
-            ->with(['approver', 'requester'])
             ->where('employee_id', $employee->id)
             ->whereBetween('created_at', [$desde->copy()->startOfDay(), $hasta->copy()->endOfDay()])
             ->get();
@@ -352,7 +356,7 @@ class ReportBuilder
                 'fecha' => $incident->created_at?->format('d/m/Y H:i') ?? '—',
                 'evento' => 'Incidencia',
                 'detalle' => $incident->tipo_label.' · '.($incident->motivo ?? 'Sin motivo').' · #'.$incident->id,
-                'actor' => $incident->approver?->name ?? $incident->requester?->name ?? '—',
+                'actor' => $resolver->userById($incident->aprobado_por)?->name ?? $resolver->userById($incident->solicitado_por)?->name ?? '—',
                 'estado' => $incident->estado_label,
             ]);
         }
@@ -405,17 +409,19 @@ class ReportBuilder
     private function bitacora(CarbonInterface $desde, CarbonInterface $hasta): array
     {
         $records = AuditEvent::query()
-            ->with('actor')
             ->whereBetween('ocurrido_at', [$desde->copy()->startOfDay(), $hasta->copy()->endOfDay()])
             ->orderBy('ocurrido_at')
             ->get();
+
+        $resolver = app(EmployeeResolver::class);
+        $actors = $resolver->usersByIds($records->pluck('actor_id')->filter()->all());
 
         $filas = $records->map(fn (AuditEvent $event): array => [
             'fecha' => $event->ocurrido_at?->format('d/m/Y H:i:s') ?? '—',
             'evento' => $event->tipo_evento,
             'entidad' => $event->tipo_entidad,
             'entidad_id' => $event->entidad_id,
-            'actor' => $event->actor?->name ?? 'Sistema',
+            'actor' => $actors->get($event->actor_id)?->name ?? 'Sistema',
             'motivo' => $event->motivo ?? '—',
             'ip' => $event->ip ?? '—',
             'cambios' => $this->resumenCambios($event),

@@ -4,16 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\CheckIn;
 use App\Models\Employee;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkCenter;
-use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
 class ReportsTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithTenancy;
 
     private function usuario(array $permisos): User
     {
@@ -23,14 +23,17 @@ class ReportsTest extends TestCase
 
         $user = User::create([
             'name' => 'Reportes',
-            'email' => 'reportes@test.test',
+            'username' => 'reportes_'.bin2hex(random_bytes(3)),
+            'email' => 'reportes_'.bin2hex(random_bytes(3)).'@test.test',
             'password' => 'password',
             'is_active' => true,
+            'must_change_password' => false,
         ]);
 
         Role::firstOrCreate(['name' => 'revisor']);
         $user->assignRole('revisor');
         $user->givePermissionTo($permisos);
+        $this->createMembership($user, $this->defaultCompany, 'revisor');
 
         return $user;
     }
@@ -51,6 +54,7 @@ class ReportsTest extends TestCase
             'apellido_paterno' => 'Pérez',
             'work_center_id' => $centro->id,
             'activo' => true,
+            'central_user_id' => $user->getKey(),
         ]);
 
         CheckIn::create([

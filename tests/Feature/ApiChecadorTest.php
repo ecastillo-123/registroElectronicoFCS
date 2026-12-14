@@ -6,12 +6,12 @@ use App\Models\CheckIn;
 use App\Models\Employee;
 use App\Models\User;
 use App\Models\WorkCenter;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
 class ApiChecadorTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithTenancy;
 
     private array $centro;
 
@@ -29,20 +29,23 @@ class ApiChecadorTest extends TestCase
             'activo' => true,
         ])->toArray();
 
+        $this->user = User::create([
+            'name' => 'Juan Pérez',
+            'username' => 'empleado',
+            'email' => 'empleado@test.test',
+            'password' => 'password',
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+        $this->createMembership($this->user, $this->defaultCompany, 'consulta');
+
         $empleado = Employee::create([
             'numero_empleado' => 'EMP-1',
             'nombre' => 'Juan',
             'apellido_paterno' => 'Pérez',
             'work_center_id' => $this->centro['id'],
             'activo' => true,
-        ]);
-
-        $this->user = User::create([
-            'name' => 'Juan Pérez',
-            'email' => 'empleado@test.test',
-            'password' => 'password',
-            'employee_id' => $empleado->id,
-            'is_active' => true,
+            'central_user_id' => $this->user->getKey(),
         ]);
     }
 
@@ -85,7 +88,7 @@ class ApiChecadorTest extends TestCase
         $this->assertDatabaseHas('check_ins', [
             'tipo' => 'entrada',
             'dentro_rango' => true,
-        ]);
+        ], 'tenant');
     }
 
     public function test_checar_fuera_del_rango_se_registra_pero_marca_fuera(): void
@@ -105,7 +108,7 @@ class ApiChecadorTest extends TestCase
         $this->assertDatabaseHas('check_ins', [
             'tipo' => 'salida',
             'dentro_rango' => false,
-        ]);
+        ], 'tenant');
     }
 
     public function test_checar_sin_token_falla(): void
@@ -155,7 +158,7 @@ class ApiChecadorTest extends TestCase
             'client_uuid' => '550e8400-e29b-41d4-a716-446655440000',
             'checkin_type' => 'huella',
             'sync_status' => 'normal',
-        ]);
+        ], 'tenant');
     }
 
     public function test_checar_con_client_uuid_duplicado_devuelve_existente_sin_crear_nuevo(): void
@@ -209,7 +212,7 @@ class ApiChecadorTest extends TestCase
             'client_uuid' => '550e8400-e29b-41d4-a716-446655440001',
             'sync_status' => 'pendiente',
             'checkin_type' => 'huella',
-        ]);
+        ], 'tenant');
     }
 
     public function test_sync_pending_con_client_uuid_duplicado_devuelve_existente(): void

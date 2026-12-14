@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Models\Tenancy\TenantModel;
 use App\Services\WorkingDayCounter;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-class LeaveRequest extends Model
+class LeaveRequest extends TenantModel
 {
     public const TIPOS = [
         'vacaciones' => 'Vacaciones',

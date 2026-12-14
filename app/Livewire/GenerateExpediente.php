@@ -25,27 +25,27 @@ class GenerateExpediente extends Component
     public function mount(): void
     {
         $this->start_date = now()->startOfMonth()->toDateString();
-        $this->end_date   = now()->toDateString();
+        $this->end_date = now()->toDateString();
     }
 
     protected function rules(): array
     {
         return [
             'employee_id' => 'required|exists:employees,id',
-            'start_date'  => 'required|date',
-            'end_date'    => 'required|date|after_or_equal:start_date',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
         ];
     }
 
     protected function messages(): array
     {
         return [
-            'employee_id.required'    => 'Selecciona un colaborador.',
-            'employee_id.exists'      => 'El colaborador seleccionado no es válido.',
-            'start_date.required'     => 'Selecciona la fecha inicial del periodo.',
-            'start_date.date'         => 'La fecha inicial no es válida.',
-            'end_date.required'       => 'Selecciona la fecha final del periodo.',
-            'end_date.date'           => 'La fecha final no es válida.',
+            'employee_id.required' => 'Selecciona un colaborador.',
+            'employee_id.exists' => 'El colaborador seleccionado no es válido.',
+            'start_date.required' => 'Selecciona la fecha inicial del periodo.',
+            'start_date.date' => 'La fecha inicial no es válida.',
+            'end_date.required' => 'Selecciona la fecha final del periodo.',
+            'end_date.date' => 'La fecha final no es válida.',
             'end_date.after_or_equal' => 'La fecha final debe ser igual o posterior a la fecha inicial.',
         ];
     }
@@ -59,7 +59,7 @@ class GenerateExpediente extends Component
         }
 
         $this->employeeSearch = "{$employee->numero_empleado} — {$employee->nombre_completo}";
-        $this->employee_id    = $employee->id;
+        $this->employee_id = $employee->id;
     }
 
     public function updatedEmployeeSearch(): void
@@ -71,7 +71,7 @@ class GenerateExpediente extends Component
     {
         $this->validate();
 
-        $employee = Employee::with('workCenter.company', 'shift', 'user')->findOrFail($this->employee_id);
+        $employee = Employee::with('workCenter', 'shift')->findOrFail($this->employee_id);
 
         $report = app(ExpedienteBuilder::class)->build(
             $employee,
@@ -81,8 +81,8 @@ class GenerateExpediente extends Component
 
         $report['pdf_url'] = route('admin.expediente.pdf', [
             'employee_id' => $employee->id,
-            'from'        => $report['start_date'],
-            'to'          => $report['end_date'],
+            'from' => $report['start_date'],
+            'to' => $report['end_date'],
         ]);
 
         $this->report = $report;
@@ -105,7 +105,7 @@ class GenerateExpediente extends Component
             return collect();
         }
 
-        $like = '%' . $term . '%';
+        $like = '%'.$term.'%';
 
         return Employee::query()
             ->where('activo', true)

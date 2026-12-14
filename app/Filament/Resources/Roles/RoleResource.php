@@ -7,12 +7,13 @@ use App\Filament\Resources\Roles\Pages\EditRole;
 use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Filament\Resources\Roles\Schemas\RoleForm;
 use App\Filament\Resources\Roles\Tables\RolesTable;
+use App\Models\Role;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
-use Spatie\Permission\Models\Role;
+use Illuminate\Database\Eloquent\Builder;
 
 class RoleResource extends Resource
 {
@@ -29,6 +30,29 @@ class RoleResource extends Resource
     public static function canViewAny(): bool
     {
         return auth()->user()?->can('gestionar_roles') ?? false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return static::canViewAny()
+            && $record instanceof Role
+            && ! Role::isCentralShared($record->name);
+    }
+
+    public static function canDelete($record): bool
+    {
+        return static::canEdit($record);
+    }
+
+    public static function canView($record): bool
+    {
+        return static::canEdit($record);
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()
+            ->whereNotIn('name', Role::CENTRAL_SHARED_ROLES);
     }
 
     public static function form(Schema $schema): Schema

@@ -17,11 +17,11 @@ class ExpedientePdfController extends Controller
 
         $data = $request->validate([
             'employee_id' => 'required|exists:employees,id',
-            'from'        => 'required|date',
-            'to'          => 'required|date|after_or_equal:from',
+            'from' => 'required|date',
+            'to' => 'required|date|after_or_equal:from',
         ]);
 
-        $employee = Employee::with('workCenter.company', 'shift', 'user')->findOrFail($data['employee_id']);
+        $employee = Employee::with('workCenter', 'shift')->findOrFail($data['employee_id']);
 
         $report = app(ExpedienteBuilder::class)->build(
             $employee,
@@ -33,10 +33,10 @@ class ExpedientePdfController extends Controller
             ->setPaper('letter')
             ->output();
 
-        $filename = 'expediente-' . $employee->numero_empleado . '-' . now()->format('Ymd_His') . '.pdf';
+        $filename = 'expediente-'.$employee->numero_empleado.'-'.now()->format('Ymd_His').'.pdf';
 
         return response($pdf)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'inline; filename="' . $filename . '"');
+            ->header('Content-Disposition', 'inline; filename="'.$filename.'"');
     }
 }

@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\CheckIn;
 use App\Models\Device;
-use App\Models\Employee;
-use App\Services\ClasificadorHorario;
-use App\Services\GeofenceService;
 use App\Services\AuditService;
+use App\Services\ClasificadorHorario;
+use App\Services\EmployeeResolver;
+use App\Services\GeofenceService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +17,10 @@ use Illuminate\Validation\ValidationException;
 
 class CheckInController extends Controller
 {
-    public function __construct(private readonly GeofenceService $geofence) {}
+    public function __construct(
+        private readonly GeofenceService $geofence,
+        private readonly EmployeeResolver $employees,
+    ) {}
 
     public function checar(Request $request): JsonResponse
     {
@@ -44,6 +47,7 @@ class CheckInController extends Controller
             $existing = CheckIn::byClientUuid($data['client_uuid'])->first();
             if ($existing) {
                 $workCenter = $existing->workCenter;
+
                 return response()->json([
                     'success' => true,
                     'registrada' => false,
@@ -70,13 +74,13 @@ class CheckInController extends Controller
 
         $user = $request->user();
 
-        if (! $user->employee) {
+        $employee = $this->employees->forUser($user);
+
+        if (! $employee) {
             throw ValidationException::withMessages([
                 'tipo' => ['El usuario no tiene colaborador asignado.'],
             ]);
         }
-
-        $employee = $user->employee;
 
         if (! $employee->activo) {
             throw ValidationException::withMessages([
@@ -172,6 +176,7 @@ class CheckInController extends Controller
         $existing = CheckIn::byClientUuid($data['client_uuid'])->first();
         if ($existing) {
             $workCenter = $existing->workCenter;
+
             return response()->json([
                 'success' => true,
                 'registrada' => false,
@@ -197,13 +202,13 @@ class CheckInController extends Controller
 
         $user = $request->user();
 
-        if (! $user->employee) {
+        $employee = $this->employees->forUser($user);
+
+        if (! $employee) {
             throw ValidationException::withMessages([
                 'tipo' => ['El usuario no tiene colaborador asignado.'],
             ]);
         }
-
-        $employee = $user->employee;
 
         if (! $employee->activo) {
             throw ValidationException::withMessages([
@@ -288,7 +293,7 @@ class CheckInController extends Controller
         }
 
         return Device::firstOrCreate(
-            ['uuid' => 'device-' . $user->id . '-' . now()->format('YmdHisu')],
+            ['uuid' => 'device-'.$user->id.'-'.now()->format('YmdHisu')],
             [
                 'user_id' => $user->id,
                 'ultima_conexion_at' => now(),
@@ -322,6 +327,6 @@ class CheckInController extends Controller
             return "Checada de {$checkIn->tipo} registrada dentro del área de {$checkIn->workCenter->nombre}.";
         }
 
-        return 'Checada registrada FUERA del área. Distancia: ' . round((float) $checkIn->distancia_metros) . ' m.';
+        return 'Checada registrada FUERA del área. Distancia: '.round((float) $checkIn->distancia_metros).' m.';
     }
 }

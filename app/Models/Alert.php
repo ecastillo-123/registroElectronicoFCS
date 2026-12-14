@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Tenancy\TenantModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 
-class Alert extends Model
+class Alert extends TenantModel
 {
     use HasFactory;
+
     protected $fillable = ['severidad', 'tipo', 'titulo', 'mensaje', 'entidad_tipo', 'entidad_id', 'resuelta_at'];
+
     protected $casts = ['resuelta_at' => 'datetime'];
 }

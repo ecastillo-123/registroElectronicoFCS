@@ -2,17 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Tenancy\TenantModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-class WorkCenter extends Model
+class WorkCenter extends TenantModel
 {
     use HasFactory;
 
     protected $fillable = [
-        'company_id',
         'nombre',
         'direccion',
         'lat',
@@ -27,11 +25,6 @@ class WorkCenter extends Model
         'radio_metros' => 'integer',
         'activo' => 'boolean',
     ];
-
-    public function company(): BelongsTo
-    {
-        return $this->belongsTo(Company::class);
-    }
 
     public function employees(): HasMany
     {

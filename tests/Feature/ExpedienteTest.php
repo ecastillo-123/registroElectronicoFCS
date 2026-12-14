@@ -6,19 +6,19 @@ use App\Livewire\GenerateExpediente;
 use App\Models\CheckIn;
 use App\Models\CorrectionRequest;
 use App\Models\Employee;
+use App\Models\Permission;
 use App\Models\User;
 use App\Models\WorkCenter;
 use App\Services\CorrectionService;
 use App\Services\ExpedienteBuilder;
 use Carbon\Carbon;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Permission;
+use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
 class ExpedienteTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithTenancy;
 
     private function usuarioConAuditoria(): User
     {
@@ -26,11 +26,22 @@ class ExpedienteTest extends TestCase
 
         $user = User::create([
             'name' => 'Auditor',
-            'email' => 'auditor@test.test',
+            'username' => 'auditor_'.bin2hex(random_bytes(3)),
+            'email' => 'auditor_'.bin2hex(random_bytes(3)).'@test.test',
             'password' => 'password',
             'is_active' => true,
+            'must_change_password' => false,
         ]);
         $user->givePermissionTo('ver_auditoria');
+        $this->createMembership($user, $this->defaultCompany, 'admin');
+
+        Employee::create([
+            'numero_empleado' => 'EMP-AUD-'.bin2hex(random_bytes(3)),
+            'nombre' => 'Auditor',
+            'apellido_paterno' => 'Sistema',
+            'activo' => true,
+            'central_user_id' => $user->getKey(),
+        ]);
 
         return $user;
     }
@@ -100,7 +111,7 @@ class ExpedienteTest extends TestCase
             'clasificacion_horario' => CheckIn::CLASIFICACION_TARDE,
         ]);
 
-        $report = (new ExpedienteBuilder())->build(
+        $report = (new ExpedienteBuilder)->build(
             $empleado,
             Carbon::parse('2026-09-01'),
             Carbon::parse('2026-09-30'),
@@ -120,10 +131,14 @@ class ExpedienteTest extends TestCase
 
         $user = User::create([
             'name' => 'Sin permiso',
-            'email' => 'sinpermiso@test.test',
+            'username' => 'sinpermiso_'.bin2hex(random_bytes(3)),
+            'email' => 'sinpermiso_'.bin2hex(random_bytes(3)).'@test.test',
             'password' => 'password',
             'is_active' => true,
+            'must_change_password' => false,
         ]);
+        $this->createMembership($user, $this->defaultCompany, 'consulta');
+        $empleado->update(['central_user_id' => $user->getKey()]);
 
         $this->actingAs($user)
             ->get(route('admin.expediente.pdf', [
@@ -210,12 +225,17 @@ class ExpedienteTest extends TestCase
 
     private function supervisor(string $name = 'Supervisor Uno'): User
     {
-        return User::create([
+        $user = User::create([
             'name' => $name,
-            'email' => strtolower(str_replace(' ', '.', $name)) . '@test.test',
+            'username' => strtolower(str_replace(' ', '.', $name)).'_'.bin2hex(random_bytes(2)),
+            'email' => strtolower(str_replace(' ', '.', $name)).'_'.bin2hex(random_bytes(2)).'@test.test',
             'password' => 'password',
             'is_active' => true,
+            'must_change_password' => false,
         ]);
+        $this->createMembership($user, $this->defaultCompany, 'revisor');
+
+        return $user;
     }
 
     private function checada(Employee $empleado, User $user, string $fecha = '2026-09-10 08:00:00'): CheckIn
@@ -340,7 +360,7 @@ class ExpedienteTest extends TestCase
         $this->assertNotSame('—', $row['resolved_at']);
 
         // Y la fecha sale efectivamente renderizada en la seccion.
-        $this->assertStringContainsString('Rechazado el ' . $row['resolved_at'], $component->html());
+        $this->assertStringContainsString('Rechazado el '.$row['resolved_at'], $component->html());
     }
 
     public function test_unresolved_correction_has_no_resolution_date(): void

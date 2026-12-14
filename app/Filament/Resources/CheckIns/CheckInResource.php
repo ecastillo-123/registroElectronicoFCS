@@ -6,6 +6,7 @@ use App\Filament\Resources\CheckIns\Pages\ListCheckIns;
 use App\Filament\Resources\CheckIns\Schemas\CheckInForm;
 use App\Filament\Resources\CheckIns\Tables\CheckInsTable;
 use App\Models\CheckIn;
+use App\Services\EmployeeResolver;
 use BackedEnum;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
@@ -74,7 +75,7 @@ class CheckInResource extends Resource
                             ->color(fn (bool $state) => $state ? 'success' : 'danger'),
                         TextEntry::make('distancia_metros')
                             ->label('Distancia al centro')
-                            ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 1) . ' m' : '—'),
+                            ->formatStateUsing(fn ($state) => $state !== null ? number_format((float) $state, 1).' m' : '—'),
                         TextEntry::make('validado')
                             ->label('Estatus')
                             ->badge()
@@ -99,8 +100,9 @@ class CheckInResource extends Resource
                             ->label('No. colaborador'),
                         TextEntry::make('employee.nombre_completo')
                             ->label('Colaborador'),
-                        TextEntry::make('user.email')
-                            ->label('Usuario'),
+                        TextEntry::make('user_id')
+                            ->label('Usuario')
+                            ->formatStateUsing(fn ($state) => app(EmployeeResolver::class)->userById(is_numeric($state) ? (int) $state : null)?->email ?? '—'),
                         TextEntry::make('workCenter.nombre')
                             ->label('Centro de trabajo')
                             ->placeholder('—'),
@@ -120,10 +122,10 @@ class CheckInResource extends Resource
                             ->placeholder('—'),
                         TextEntry::make('lat')
                             ->label('Coordenadas')
-                            ->formatStateUsing(fn (CheckIn $record) => number_format((float) $record->lat, 6) . ', ' . number_format((float) $record->lng, 6)),
+                            ->formatStateUsing(fn (CheckIn $record) => number_format((float) $record->lat, 6).', '.number_format((float) $record->lng, 6)),
                         TextEntry::make('precision_metros')
                             ->label('Precisión del GPS')
-                            ->formatStateUsing(fn ($state) => $state !== null ? $state . ' m' : '—'),
+                            ->formatStateUsing(fn ($state) => $state !== null ? $state.' m' : '—'),
                         TextEntry::make('fecha_dispositivo')
                             ->label('Fecha del dispositivo')
                             ->dateTime('d/m/Y H:i:s')

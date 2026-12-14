@@ -6,17 +6,17 @@ use App\Filament\Resources\LeaveRequestResource\Pages\CreateLeaveRequest;
 use App\Models\CalendarDay;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\WorkCenter;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
+use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
 class VacacionesAusenciasTest extends TestCase
 {
-    use RefreshDatabase;
+    use InteractsWithTenancy;
 
     private function crearUsuario(bool $autorizado = true): User
     {
@@ -26,14 +26,25 @@ class VacacionesAusenciasTest extends TestCase
 
         $user = User::create([
             'name' => 'Admin',
-            'email' => 'admin@vacaciones.test',
+            'username' => 'vacaciones_'.bin2hex(random_bytes(3)),
+            'email' => 'admin_'.bin2hex(random_bytes(3)).'@vacaciones.test',
             'password' => 'password',
             'is_active' => true,
+            'must_change_password' => false,
         ]);
+        $this->createMembership($user, $this->defaultCompany, $autorizado ? 'admin' : 'consulta');
 
         if ($autorizado) {
             $user->assignRole($rol);
         }
+
+        Employee::create([
+            'numero_empleado' => 'EMP-ADM-'.bin2hex(random_bytes(3)),
+            'nombre' => 'Admin',
+            'apellido_paterno' => 'Vacaciones',
+            'activo' => true,
+            'central_user_id' => $user->getKey(),
+        ]);
 
         return $user;
     }
@@ -109,7 +120,7 @@ class VacacionesAusenciasTest extends TestCase
             'employee_id' => $empleado->id,
             'dias' => 3,
             'estatus' => 'pendiente',
-        ]);
+        ], 'tenant');
         $this->assertSame(3, $registro->dias);
     }
 

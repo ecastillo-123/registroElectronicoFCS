@@ -4,6 +4,7 @@ namespace App\Filament\Resources\CheckIns\Tables;
 
 use App\Models\CheckIn;
 use App\Services\AuditService;
+use App\Services\EmployeeResolver;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -51,13 +52,7 @@ class CheckInsTable
                     ->searchable()
                     ->limit(25)
                     ->tooltip(fn (CheckIn $record) => $record->employee?->nombre_completo)
-                    ->description(fn (CheckIn $record) => $record->user?->email)
-                    ->extraAttributes(['class' => 'text-xs']),
-                TextColumn::make('workCenter.company.nombre')
-                    ->label('Cooperativa')
-                    ->placeholder('—')
-                    ->limit(20)
-                    ->tooltip(fn (CheckIn $record) => $record->workCenter?->company?->nombre)
+                    ->description(fn (CheckIn $record) => app(EmployeeResolver::class)->userById($record->user_id)?->email)
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('device.modelo')
                     ->label('Dispositivo')
@@ -253,7 +248,7 @@ class CheckInsTable
             ->visible(fn (): bool => Auth::user()?->can('validar_checadas') ?? false)
             ->requiresConfirmation()
             ->modalHeading('Aprobar registro')
-                ->modalDescription('¿Confirmas la aprobación de este registro?')
+            ->modalDescription('¿Confirmas la aprobación de este registro?')
             ->form([
                 Textarea::make('nota')
                     ->label('Nota (opcional)')

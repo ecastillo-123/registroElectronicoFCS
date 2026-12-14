@@ -5,6 +5,8 @@ namespace App\Providers\Filament;
 use App\Filament\Auth\Login;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Resources\CheckIns\Pages\ListCheckIns;
+use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\ResolveTenant;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -330,6 +332,8 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
-            ]);
+                EnsurePasswordChanged::class,
+                ResolveTenant::class,
+            ], isPersistent: true);
     }
 }

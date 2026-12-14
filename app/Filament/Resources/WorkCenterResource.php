@@ -4,7 +4,6 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\WorkCenterResource\Pages;
 use App\Models\WorkCenter;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
@@ -12,10 +11,10 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\View;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Filters\TernaryFilter;
-use Filament\Tables\Table;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
+use Filament\Tables\Filters\TernaryFilter;
+use Filament\Tables\Table;
 
 class WorkCenterResource extends Resource
 {
@@ -71,13 +70,6 @@ class WorkCenterResource extends Resource
                 Section::make('Datos del centro')
                     ->columns(2)
                     ->schema([
-                        Select::make('company_id')
-                            ->label('Cooperativa')
-                            ->relationship('company', 'nombre')
-                            ->searchable()
-                            ->preload()
-                            ->required()
-                            ->placeholder('Selecciona una cooperativa'),
                         TextInput::make('nombre')
                             ->label('Nombre')
                             ->required()
@@ -122,10 +114,6 @@ class WorkCenterResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('company.nombre')
-                    ->label('Cooperativa')
-                    ->searchable()
-                    ->sortable(),
                 TextColumn::make('nombre')
                     ->searchable()
                     ->sortable()
@@ -144,7 +132,7 @@ class WorkCenterResource extends Resource
                 TextColumn::make('radio_metros')
                     ->label('Radio (m)')
                     ->sortable()
-                    ->formatStateUsing(fn ($state) => number_format($state) . ' m'),
+                    ->formatStateUsing(fn ($state) => number_format($state).' m'),
                 TextColumn::make('employees_count')
                     ->label('Colaboradores')
                     ->counts('employees')

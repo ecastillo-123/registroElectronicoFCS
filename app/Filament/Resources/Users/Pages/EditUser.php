@@ -3,41 +3,31 @@
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Resources\Users\UserResource;
-use App\Models\Employee;
-use App\Models\User;
-use Filament\Actions\DeleteAction;
+use App\Services\TenantUserService;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Model;
 
 class EditUser extends EditRecord
 {
     protected static string $resource = UserResource::class;
 
-    protected function getHeaderActions(): array
+    public ?string $temporaryPassword = null;
+
+    protected function handleRecordUpdate(Model $record, array $data): Model
     {
-        return [
-            DeleteAction::make(),
-        ];
-    }
+        $result = app(TenantUserService::class)->update(auth()->user(), $record, $data);
 
-    protected function mutateFormDataBeforeSave(array $data): array
-    {
-        $employee = Employee::find($data['employee_id'] ?? null);
+        $this->temporaryPassword = $result['temporary_password'];
 
-        if ($employee?->email) {
-            $query = User::query()
-                ->where('email', $employee->email)
-                ->whereKeyNot($this->record->getKey());
-
-            if ($query->exists()) {
-                throw ValidationException::withMessages([
-                    'employee_id' => "Ya existe un usuario con el correo «{$employee->email}».",
-                ]);
-            }
-
-            $data['email'] = $employee->email;
+        if ($this->temporaryPassword !== null) {
+            Notification::make()
+                ->title('Contraseña temporal actualizada')
+                ->body("Contraseña temporal (se muestra una sola vez): {$this->temporaryPassword}")
+                ->success()
+                ->send();
         }
 
-        return $data;
+        return $result['user'];
     }
 }
