@@ -55,7 +55,7 @@ DB_PASSWORD=smoke_password
 TENANCY_ENABLED=true
 TENANCY_DB_PREFIX=checador_smoke_
 
-php artisan migrate --database=central
+php artisan migrate --database=central --path=database/migrations/central --realpath --force
 php artisan tenancy:create-super-admin \
   --name="Smoke Root" \
   --email="smoke.root@example.test" \
