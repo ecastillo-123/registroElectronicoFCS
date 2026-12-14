@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\ClasificadorHorario;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CheckIn extends Model
 {
@@ -92,6 +94,11 @@ class CheckIn extends Model
         return $this->belongsTo(WorkCenter::class);
     }
 
+    public function effects(): HasMany
+    {
+        return $this->hasMany(AttendanceCorrectionEffect::class);
+    }
+
     public function validator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validado_por');
@@ -131,6 +138,11 @@ class CheckIn extends Model
     public function scopeByClientUuid(Builder $query, string $uuid): Builder
     {
         return $query->where('client_uuid', $uuid);
+    }
+
+    public function getFueCorregidoAttribute(): bool
+    {
+        return $this->effects->isNotEmpty();
     }
 
     public function getEstadoLabelAttribute(): string
@@ -176,5 +188,64 @@ class CheckIn extends Model
             self::CLASIFICACION_DESCANSO => 'Descanso',
             default => 'Sin horario',
         };
+    }
+
+    public function getClasificacionHorarioDetalleAttribute(): string
+    {
+        $label = $this->clasificacion_horario_label;
+
+        $tipo = match ($this->clasificacion_horario) {
+            self::CLASIFICACION_TEMPRANO, self::CLASIFICACION_TARDE => self::TIPO_ENTRADA,
+            self::CLASIFICACION_SALIDA_TARDE, self::CLASIFICACION_SALIDA_TEMPRANA => self::TIPO_SALIDA,
+            default => null,
+        };
+
+        if ($tipo === null || $this->employee === null) {
+            return $label;
+        }
+
+        $fechaHora = $this->fecha_dispositivo ?? $this->created_at;
+
+        if ($fechaHora === null) {
+            return $label;
+        }
+
+        $desviacion = ClasificadorHorario::desviacionMinutos($this->employee, $fechaHora, $tipo);
+
+        if ($desviacion === null || $desviacion <= 0) {
+            return $label;
+        }
+
+        // Guard: only append the deviation when the stored classification still matches
+        // a fresh classification with the current schedule. If the schedule changed after
+        // the check-in was recorded, both values could contradict each other.
+        if (ClasificadorHorario::clasificar($this->employee, $fechaHora, $tipo) !== $this->clasificacion_horario) {
+            return $label;
+        }
+
+        return match ($this->clasificacion_horario) {
+            self::CLASIFICACION_TEMPRANO => 'Temprano por '.self::formatearMinutosDesviacion($desviacion),
+            self::CLASIFICACION_TARDE => 'Tarde por '.self::formatearMinutosDesviacion($desviacion),
+            self::CLASIFICACION_SALIDA_TARDE => 'Salida tarde por '.self::formatearMinutosDesviacion($desviacion),
+            self::CLASIFICACION_SALIDA_TEMPRANA => 'Salida temprana por '.self::formatearMinutosDesviacion($desviacion),
+            default => $label,
+        };
+    }
+
+    private static function formatearMinutosDesviacion(int $minutos): string
+    {
+        if ($minutos < 60) {
+            return $minutos.'min';
+        }
+
+        $horas = intdiv($minutos, 60);
+        $resto = $minutos % 60;
+        $sufijo = $horas.'hr';
+
+        if ($resto > 0) {
+            $sufijo .= ' '.$resto.'min';
+        }
+
+        return $sufijo;
     }
 }

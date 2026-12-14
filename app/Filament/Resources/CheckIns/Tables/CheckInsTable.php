@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\CheckIns\Tables;
 
 use App\Models\CheckIn;
+use App\Services\AuditService;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -23,16 +24,17 @@ class CheckInsTable
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            ->recordClasses(fn (CheckIn $record): ?string => $record->fue_corregido ? 'is-registro-corregido' : null)
             ->columns([
-                TextColumn::make('created_at')
+                TextColumn::make('fecha_dispositivo')
                     ->label('Fecha')
-                    ->dateTime('d/m/Y')
+                    ->getStateUsing(fn (CheckIn $record): string => ($record->fecha_dispositivo ?? $record->created_at)?->format('d/m/Y') ?? '')
                     ->sortable()
                     ->weight('bold')
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('hora')
                     ->label('Hora')
-                    ->getStateUsing(fn (CheckIn $record): string => $record->created_at?->format('H:i:s') ?? '')
+                    ->getStateUsing(fn (CheckIn $record): string => ($record->fecha_dispositivo ?? $record->created_at)?->format('H:i:s') ?? '')
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('tipo')
                     ->label('Tipo')
@@ -41,18 +43,18 @@ class CheckInsTable
                     ->color(fn (string $state): string => $state === CheckIn::TIPO_ENTRADA ? 'success' : 'warning')
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('employee.numero_empleado')
-                    ->label('No. empleado')
+                    ->label('No. colaborador')
                     ->searchable()
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('employee.nombre_completo')
-                    ->label('Empleado')
+                    ->label('Colaborador')
                     ->searchable()
                     ->limit(25)
                     ->tooltip(fn (CheckIn $record) => $record->employee?->nombre_completo)
                     ->description(fn (CheckIn $record) => $record->user?->email)
                     ->extraAttributes(['class' => 'text-xs']),
                 TextColumn::make('workCenter.company.nombre')
-                    ->label('Empresa')
+                    ->label('Cooperativa')
                     ->placeholder('—')
                     ->limit(20)
                     ->tooltip(fn (CheckIn $record) => $record->workCenter?->company?->nombre)
@@ -85,7 +87,7 @@ class CheckInsTable
                 TextColumn::make('clasificacion_horario')
                     ->label('Clasificación horario')
                     ->badge()
-                    ->formatStateUsing(fn (CheckIn $record) => $record->clasificacion_horario_label)
+                    ->formatStateUsing(fn (CheckIn $record) => $record->clasificacion_horario_detalle)
                     ->color(fn (?string $state): string => match ($state) {
                         CheckIn::CLASIFICACION_TEMPRANO => 'info',
                         CheckIn::CLASIFICACION_A_TIEMPO => 'success',
@@ -152,10 +154,10 @@ class CheckInsTable
                         return $indicators;
                     }),
                 Filter::make('numero_empleado')
-                    ->label('No. de empleado')
+                    ->label('No. de colaborador')
                     ->schema([
                         TextInput::make('value')
-                            ->label('No. de empleado')
+                            ->label('No. de colaborador')
                             ->placeholder('Ej. EMP-001')
                             ->autocomplete('off'),
                     ])
@@ -170,14 +172,14 @@ class CheckInsTable
                     })
                     ->indicateUsing(function (array $data): array {
                         return filled($data['value'] ?? null)
-                            ? ['No. de empleado: "'.$data['value'].'"']
+                            ? ['No. de colaborador: "'.$data['value'].'"']
                             : [];
                     }),
                 Filter::make('nombre_empleado')
-                    ->label('Nombre de empleado')
+                    ->label('Nombre de colaborador')
                     ->schema([
                         TextInput::make('value')
-                            ->label('Nombre de empleado')
+                            ->label('Nombre de colaborador')
                             ->placeholder('Nombre o apellidos')
                             ->autocomplete('off'),
                     ])
@@ -222,7 +224,7 @@ class CheckInsTable
                     ->searchable()
                     ->preload(),
                 SelectFilter::make('employee_id')
-                    ->label('Empleado')
+                    ->label('Colaborador')
                     ->relationship('employee', 'numero_empleado')
                     ->searchable()
                     ->preload(),
@@ -250,8 +252,8 @@ class CheckInsTable
             ->color('success')
             ->visible(fn (): bool => Auth::user()?->can('validar_checadas') ?? false)
             ->requiresConfirmation()
-            ->modalHeading('Aprobar checada')
-            ->modalDescription('¿Confirmas la aprobación de esta checada?')
+            ->modalHeading('Aprobar registro')
+                ->modalDescription('¿Confirmas la aprobación de este registro?')
             ->form([
                 Textarea::make('nota')
                     ->label('Nota (opcional)')
@@ -260,14 +262,22 @@ class CheckInsTable
                     ->columnSpanFull(),
             ])
             ->action(function (CheckIn $record, array $data): void {
-                $record->update([
+                $wasValidado = $record->validado;
+
+                AuditService::withoutGenericEvents(fn () => $record->update([
                     'validado' => true,
                     'validado_por' => Auth::id(),
                     'validado_at' => now(),
                     'nota' => filled($data['nota'] ?? null) ? $data['nota'] : $record->nota,
+                ]));
+
+                AuditService::append('validated', 'CheckIn', $record->id, [
+                    'previous' => ['validado' => $wasValidado],
+                    'current' => ['validado' => true],
+                    'reason' => $data['nota'] ?? null,
                 ]);
             })
-            ->after(fn () => Notification::make()->title('Checada aprobada')->success()->send());
+            ->after(fn () => Notification::make()->title('Registro aprobado')->success()->send());
     }
 
     private static function rechazarAction(): Action
@@ -278,7 +288,7 @@ class CheckInsTable
             ->color('danger')
             ->visible(fn (): bool => Auth::user()?->can('validar_checadas') ?? false)
             ->requiresConfirmation()
-            ->modalHeading('Rechazar checada')
+            ->modalHeading('Rechazar registro')
             ->modalDescription('Indica el motivo del rechazo.')
             ->form([
                 Textarea::make('nota')
@@ -288,13 +298,21 @@ class CheckInsTable
                     ->columnSpanFull(),
             ])
             ->action(function (CheckIn $record, array $data): void {
-                $record->update([
+                $wasValidado = $record->validado;
+
+                AuditService::withoutGenericEvents(fn () => $record->update([
                     'validado' => false,
                     'validado_por' => Auth::id(),
                     'validado_at' => now(),
                     'nota' => $data['nota'] ?? null,
+                ]));
+
+                AuditService::append('rejected', 'CheckIn', $record->id, [
+                    'previous' => ['validado' => $wasValidado],
+                    'current' => ['validado' => false],
+                    'reason' => $data['nota'] ?? null,
                 ]);
             })
-            ->after(fn () => Notification::make()->title('Checada rechazada')->danger()->send());
+            ->after(fn () => Notification::make()->title('Registro rechazado')->danger()->send());
     }
 }

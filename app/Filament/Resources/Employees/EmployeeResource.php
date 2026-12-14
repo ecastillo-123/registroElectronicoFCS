@@ -22,9 +22,9 @@ class EmployeeResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Catálogos';
 
-    protected static ?string $modelLabel = 'Empleado';
+    protected static ?string $modelLabel = 'Colaborador';
 
-    protected static ?string $pluralModelLabel = 'Empleados';
+    protected static ?string $pluralModelLabel = 'Colaboradores';
 
     public static function canViewAny(): bool
     {

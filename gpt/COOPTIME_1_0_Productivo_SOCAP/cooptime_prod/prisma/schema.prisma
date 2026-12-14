@@ -1,0 +1,399 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  EMPLOYEE
+  SUPERVISOR
+  HR
+  MANAGER
+  AUDITOR
+  ADMIN
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  INACTIVE
+  LEAVE
+}
+
+enum AttendanceType {
+  ENTRY
+  BREAK_START
+  BREAK_END
+  EXIT
+}
+
+enum AttendanceSource {
+  DEVICE
+  MANUAL
+  IMPORT
+  API
+}
+
+enum IncidentType {
+  LATE
+  ABSENCE
+  PERMISSION
+  DEVICE_FAILURE
+  MISSING_RECORD
+  VACATION
+  REST_DAY
+  OTHER
+}
+
+enum WorkflowStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum EvidenceStatus {
+  ACTIVE
+  REVOKED
+}
+
+model Organization {
+  id           String          @id @default(cuid())
+  name         String
+  legalName    String?
+  rfc          String?
+  timezone     String          @default("America/Mexico_City")
+  workers      Worker[]
+  branches     Branch[]
+  shifts       Shift[]
+  calendars    CalendarDay[]
+  ruleSets     RuleSet[]
+  devices      Device[]
+  createdAt    DateTime        @default(now())
+}
+
+model Branch {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  name           String
+  address        String?
+  active         Boolean      @default(true)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  workers        Worker[]
+  devices        Device[]
+  createdAt      DateTime     @default(now())
+}
+
+model Worker {
+  id             String            @id @default(cuid())
+  employeeNumber String            @unique
+  fullName       String
+  email          String?
+  position       String
+  department     String?
+  branchId       String
+  branch         Branch            @relation(fields: [branchId], references: [id])
+  organizationId String
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+  status         EmploymentStatus   @default(ACTIVE)
+  hireDate       DateTime?
+  terminationDate DateTime?
+  shiftId        String?
+  shift          Shift?            @relation(fields: [shiftId], references: [id])
+  user           User?
+  attendance     Attendance[]
+  incidents      Incident[]
+  corrections    CorrectionRequest[]
+  evidence       Evidence[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  calculations   WorkdayCalculation[]
+}
+
+model User {
+  id             String      @id @default(cuid())
+  email          String      @unique
+  name           String
+  passwordHash   String
+  role           Role
+  workerId       String?     @unique
+  worker         Worker?     @relation(fields: [workerId], references: [id])
+  mfaEnabled     Boolean     @default(false)
+  mfaSecretEnc   String?
+  sessions       UserSession[]
+  auditEvents    AuditEvent[]
+  createdAt      DateTime    @default(now())
+}
+
+model UserSession {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  sessionHash String   @unique
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  @@index([userId, expiresAt])
+}
+
+model Shift {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  name           String
+  startTime      String
+  endTime        String
+  breakMinutes   Int          @default(60)
+  toleranceMin   Int          @default(10)
+  weeklyHours    Decimal      @db.Decimal(6,2)
+  dailyHours     Decimal      @db.Decimal(6,2)
+  active         Boolean      @default(true)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  workers        Worker[]
+  createdAt      DateTime     @default(now())
+}
+
+model CalendarDay {
+  id             String       @id @default(cuid())
+  date           DateTime
+  type           String       // WORKDAY, REST_DAY, HOLIDAY, VACATION
+  label          String?
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  @@unique([organizationId, date])
+}
+
+model RuleSet {
+  id                    String   @id @default(cuid())
+  name                  String
+  version               String
+  effectiveFrom         DateTime
+  effectiveTo           DateTime?
+  active                Boolean  @default(true)
+  weeklyHours           Decimal  @db.Decimal(6,2)
+  dailyOrdinaryHours    Decimal  @db.Decimal(6,2)
+  overtimeThresholdMin  Int
+  overtimeMultiplier    Decimal  @db.Decimal(6,2)
+  lateToleranceMin      Int
+  maxDailyHours         Decimal  @db.Decimal(6,2)
+  parameters            Json
+  organizationId        String
+  organization          Organization @relation(fields: [organizationId], references: [id])
+  createdAt             DateTime @default(now())
+  @@index([organizationId, effectiveFrom])
+}
+
+model Attendance {
+  id             String         @id @default(cuid())
+  workerId       String
+  worker         Worker         @relation(fields: [workerId], references: [id])
+  type           AttendanceType
+  occurredAt     DateTime
+  source         AttendanceSource
+  deviceId       String?
+  externalId     String?
+  metadata       Json?
+  createdAt      DateTime       @default(now())
+  corrections    CorrectionRequest[]
+  @@unique([workerId, type, occurredAt])
+  @@index([workerId, occurredAt])
+}
+
+model Incident {
+  id            String         @id @default(cuid())
+  workerId      String
+  worker        Worker         @relation(fields: [workerId], references: [id])
+  type          IncidentType
+  status        WorkflowStatus @default(PENDING)
+  reason        String
+  requestedById String?
+  approvedById  String?
+  approvedAt    DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  evidence      Evidence[]
+}
+
+model CorrectionRequest {
+  id              String         @id @default(cuid())
+  workerId        String
+  worker          Worker         @relation(fields: [workerId], references: [id])
+  attendanceId    String
+  attendance      Attendance     @relation(fields: [attendanceId], references: [id])
+  proposedType    AttendanceType
+  proposedAt      DateTime
+  reason          String
+  status          WorkflowStatus @default(PENDING)
+  requestedById   String?
+  approvedById    String?
+  approvedAt      DateTime?
+  signatureId     String?
+  evidence        Evidence[]
+  actions         CorrectionAction[]
+  effect          AttendanceCorrectionEffect?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model SignatureReceipt {
+  id           String   @id @default(cuid())
+  requestType  String
+  requestId    String
+  signerUserId String?
+  signerName   String
+  signedAt     DateTime
+  method       String
+  documentHash String
+  ipAddress    String?
+  @@index([requestType, requestId])
+}
+
+model Evidence {
+  id            String         @id @default(cuid())
+  workerId      String?
+  worker        Worker?        @relation(fields: [workerId], references: [id])
+  incidentId    String?
+  incident      Incident?      @relation(fields: [incidentId], references: [id])
+  correctionId  String?
+  correction    CorrectionRequest? @relation(fields: [correctionId], references: [id])
+  fileName      String
+  mimeType      String
+  storageKey    String
+  sha256        String
+  sizeBytes     Int
+  status        EvidenceStatus @default(ACTIVE)
+  uploadedById  String?
+  createdAt     DateTime       @default(now())
+}
+
+model Device {
+  id             String       @id @default(cuid())
+  name           String
+  serialNumber   String       @unique
+  provider       String
+  model          String?
+  protocol       String?
+  branchId       String?
+  branch         Branch?      @relation(fields: [branchId], references: [id])
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  active         Boolean      @default(true)
+  lastSeenAt     DateTime?
+  configuration  Json?
+  createdAt      DateTime     @default(now())
+}
+
+model ImportBatch {
+  id            String   @id @default(cuid())
+  fileName      String
+  sha256        String
+  totalRows     Int
+  acceptedRows  Int
+  rejectedRows  Int
+  status        String
+  errors        Json?
+  uploadedById  String?
+  createdAt     DateTime @default(now())
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  severity    String
+  type        String
+  title       String
+  message     String
+  entityType  String?
+  entityId    String?
+  resolvedAt  DateTime?
+  createdAt   DateTime @default(now())
+  @@index([resolvedAt, severity])
+}
+
+model TechnicalLog {
+  id          String   @id @default(cuid())
+  level       String
+  service     String
+  action      String
+  message     String
+  metadata    Json?
+  occurredAt  DateTime @default(now())
+  @@index([occurredAt, level])
+}
+
+model AuditEvent {
+  id           String   @id @default(cuid())
+  eventType    String
+  entityType   String
+  entityId     String
+  actorUserId  String?
+  actor        User?    @relation(fields: [actorUserId], references: [id])
+  occurredAt   DateTime @default(now())
+  ipAddress    String?
+  userAgent    String?
+  previous     Json?
+  current      Json?
+  reason       String?
+  hash         String
+  previousHash String?
+  @@index([entityType, entityId, occurredAt])
+}
+
+model BackupJob {
+  id          String   @id @default(cuid())
+  startedAt   DateTime
+  finishedAt  DateTime?
+  status      String
+  storageKey  String?
+  checksum    String?
+  notes       String?
+}
+
+model WorkdayCalculation {
+  id                 String   @id @default(cuid())
+  workerId           String
+  worker             Worker   @relation(fields: [workerId], references: [id])
+  workDate           DateTime
+  ruleSetId          String?
+  ruleSetVersion     String?
+  scheduledMinutes   Int      @default(0)
+  grossMinutes       Int      @default(0)
+  breakMinutes       Int      @default(0)
+  workedMinutes      Int      @default(0)
+  ordinaryMinutes    Int      @default(0)
+  overtimeMinutes    Int      @default(0)
+  lateMinutes        Int      @default(0)
+  status             String   @default("CALCULATED")
+  details            Json?
+  calculatedAt       DateTime @default(now())
+  @@unique([workerId, workDate])
+  @@index([workDate, status])
+}
+
+model AttendanceCorrectionEffect {
+  id           String   @id @default(cuid())
+  correctionId String   @unique
+  correction   CorrectionRequest @relation(fields: [correctionId], references: [id])
+  attendanceId String
+  type         AttendanceType
+  occurredAt   DateTime
+  createdAt    DateTime @default(now())
+}
+
+model CorrectionAction {
+  id           String   @id @default(cuid())
+  correctionId String
+  correction   CorrectionRequest @relation(fields: [correctionId], references: [id])
+  action       String
+  actorUserId  String?
+  fromStatus   WorkflowStatus?
+  toStatus     WorkflowStatus?
+  note         String?
+  createdAt    DateTime @default(now())
+  @@index([correctionId, createdAt])
+}

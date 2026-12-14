@@ -33,7 +33,7 @@ class AuthController extends Controller
 
         if (! $user->is_active || ! $user->employee) {
             throw ValidationException::withMessages([
-                'email' => ['El usuario no está activo o no tiene empleado asignado.'],
+                'email' => ['El usuario no está activo o no tiene colaborador asignado.'],
             ]);
         }
 

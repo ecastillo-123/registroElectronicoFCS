@@ -1,0 +1,6 @@
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Incidencias</h1><div className="small">Retardos, ausencias, permisos, fallas y excepciones</div></div><div className="row"><button className="btn">+ Nuevo</button><button className="btn secondary">Exportar</button></div></div>
+<div className="card"><table className="table"><thead><tr><th>Fecha</th><th>Trabajador</th><th>Tipo</th><th>Motivo</th><th>Estatus</th></tr></thead><tbody><tr><td>10/09/2026</td><td>García Pérez, Ana</td><td>RETARDO</td><td>Tráfico / tolerancia excedida</td><td>PENDIENTE</td></tr>
+<tr><td>11/09/2026</td><td>López Ramírez, Carlos</td><td>FALLA DISPOSITIVO</td><td>No hubo lectura</td><td>APROBADA</td></tr></tbody></table></div>
+<div className="footerbox"><b>Trazabilidad:</b> las operaciones relevantes generan evento de auditoría. <b>Exhibición:</b> la información puede consultarse en modo solo lectura y asociarse a evidencias.</div>
+</div></AppShell>}

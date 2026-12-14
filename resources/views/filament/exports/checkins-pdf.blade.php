@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <title>Reporte de Checadas</title>
+    <title>Reporte de Registros de Jornada</title>
     <style>
         * { box-sizing: border-box; }
         body {
@@ -55,18 +55,18 @@
     </style>
 </head>
 <body>
-    <h1>Reporte de Checadas</h1>
-    <div class="subtitulo">Generado el {{ $generado_en->format('d/m/Y H:i') }} · Total: {{ $records->count() }} checada(s)</div>
+    <h1>Reporte de Registros de Jornada</h1>
+    <div class="subtitulo">Generado el {{ $generado_en->format('d/m/Y H:i') }} · Total: {{ $records->count() }} registro(s)</div>
 
     <div class="filtros">
         @if ($filtros['desde'] || $filtros['hasta'])
             <div>Rango de fechas: <strong>{{ $filtros['desde'] ? date('d/m/Y', strtotime($filtros['desde'])) : 'Inicio' }}</strong> a <strong>{{ $filtros['hasta'] ? date('d/m/Y', strtotime($filtros['hasta'])) : 'Hoy' }}</strong></div>
         @endif
         @if ($filtros['numero_empleado'])
-            <div>No. de empleado: <strong>{{ $filtros['numero_empleado'] }}</strong></div>
+            <div>No. de colaborador: <strong>{{ $filtros['numero_empleado'] }}</strong></div>
         @endif
         @if ($filtros['nombre_empleado'])
-            <div>Nombre de empleado: <strong>{{ $filtros['nombre_empleado'] }}</strong></div>
+            <div>Nombre de colaborador: <strong>{{ $filtros['nombre_empleado'] }}</strong></div>
         @endif
         @unless ($filtros['desde'] || $filtros['hasta'] || $filtros['numero_empleado'] || $filtros['nombre_empleado'])
             <div>Sin filtros aplicados.</div>
@@ -79,8 +79,8 @@
                 <th>Fecha</th>
                 <th>Hora</th>
                 <th>Tipo</th>
-                <th>No. empleado</th>
-                <th>Empleado</th>
+                <th>No. colaborador</th>
+                <th>Colaborador</th>
                 <th>Empresa</th>
                 <th>Centro</th>
                 <th>Disp.</th>
@@ -118,7 +118,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="14" class="vacio">No se encontraron checadas con los criterios indicados.</td>
+                    <td colspan="14" class="vacio">No se encontraron registros con los criterios indicados.</td>
                 </tr>
             @endforelse
         </tbody>

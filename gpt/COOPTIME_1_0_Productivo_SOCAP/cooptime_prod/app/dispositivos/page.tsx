@@ -1,0 +1,6 @@
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Catálogo de dispositivos</h1><div className="small">Relojes, lectores y conectores de asistencia</div></div><div className="row"><button className="btn">+ Nuevo</button><button className="btn secondary">Exportar</button></div></div>
+<div className="card"><table className="table"><thead><tr><th>Dispositivo</th><th>Fabricante</th><th>Modelo</th><th>Sucursal</th><th>Último contacto</th><th>Estado</th></tr></thead><tbody><tr><td>RELOJ-03</td><td>Genérico</td><td>HTTP Adapter</td><td>Centro</td><td>Hoy 08:01</td><td>ACTIVO</td></tr>
+<tr><td>RELOJ-04</td><td>ZKTeco*</td><td>Adaptador pendiente</td><td>Norte</td><td>Hoy 08:04</td><td>ACTIVO</td></tr></tbody></table></div>
+<div className="footerbox"><b>Trazabilidad:</b> las operaciones relevantes generan evento de auditoría. <b>Exhibición:</b> la información puede consultarse en modo solo lectura y asociarse a evidencias.</div>
+</div></AppShell>}

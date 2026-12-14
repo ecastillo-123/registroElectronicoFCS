@@ -6,6 +6,7 @@ use App\Models\CheckIn;
 use App\Models\Device;
 use App\Models\Employee;
 use App\Models\WorkCenter;
+use Carbon\CarbonInterface;
 
 class GeofenceService
 {
@@ -37,7 +38,7 @@ class GeofenceService
         float $lat,
         float $lng,
         ?float $precisionMetros = null,
-        ?string $fechaDispositivo = null,
+        CarbonInterface|string|null $fechaDispositivo = null,
     ): CheckIn {
         $workCenter = $this->resolveWorkCenter($employee, $lat, $lng);
 

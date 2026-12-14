@@ -8,6 +8,7 @@ use App\Models\Device;
 use App\Models\Employee;
 use App\Services\ClasificadorHorario;
 use App\Services\GeofenceService;
+use App\Services\AuditService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,7 @@ class CheckInController extends Controller
 
         if (! $user->employee) {
             throw ValidationException::withMessages([
-                'tipo' => ['El usuario no tiene empleado asignado.'],
+                'tipo' => ['El usuario no tiene colaborador asignado.'],
             ]);
         }
 
@@ -79,40 +80,47 @@ class CheckInController extends Controller
 
         if (! $employee->activo) {
             throw ValidationException::withMessages([
-                'tipo' => ['El empleado está dado de baja.'],
+                'tipo' => ['El colaborador está dado de baja.'],
             ]);
         }
 
         $device = $this->resolveDevice($user, $data['device'] ?? []);
+        $fechaDispositivo = $this->normalizarFechaDispositivo($data['fecha_dispositivo'] ?? null);
 
-        $checkIn = DB::transaction(function () use ($employee, $user, $device, $data) {
-            return $this->geofence->registrar(
-                employee: $employee,
-                userId: $user->id,
-                device: $device,
-                tipo: $data['tipo'],
-                lat: (float) $data['lat'],
-                lng: (float) $data['lng'],
-                precisionMetros: isset($data['precision_metros']) ? (float) $data['precision_metros'] : null,
-                fechaDispositivo: $data['fecha_dispositivo'] ?? null,
+        $checkIn = AuditService::withoutGenericEvents(function () use ($employee, $user, $device, $data, $fechaDispositivo) {
+            $checkIn = DB::transaction(function () use ($employee, $user, $device, $data, $fechaDispositivo) {
+                return $this->geofence->registrar(
+                    employee: $employee,
+                    userId: $user->id,
+                    device: $device,
+                    tipo: $data['tipo'],
+                    lat: (float) $data['lat'],
+                    lng: (float) $data['lng'],
+                    precisionMetros: isset($data['precision_metros']) ? (float) $data['precision_metros'] : null,
+                    fechaDispositivo: $fechaDispositivo,
+                );
+            });
+
+            $checkIn->clasificacion_horario = ClasificadorHorario::clasificar(
+                $employee,
+                $checkIn->fecha_dispositivo ?? $checkIn->created_at,
+                $checkIn->tipo,
             );
+
+            // Update with biometric and sync info
+            if (! empty($data['checkin_type'])) {
+                $checkIn->checkin_type = $data['checkin_type'];
+            }
+            $checkIn->sync_status = CheckIn::SYNC_STATUS_NORMAL;
+            if (! empty($data['client_uuid'])) {
+                $checkIn->client_uuid = $data['client_uuid'];
+            }
+            $checkIn->save();
+
+            return $checkIn;
         });
 
-        $checkIn->clasificacion_horario = ClasificadorHorario::clasificar(
-            $employee,
-            $checkIn->fecha_dispositivo ?? $checkIn->created_at,
-            $checkIn->tipo,
-        );
-
-        // Update with biometric and sync info
-        if (! empty($data['checkin_type'])) {
-            $checkIn->checkin_type = $data['checkin_type'];
-        }
-        $checkIn->sync_status = CheckIn::SYNC_STATUS_NORMAL;
-        if (! empty($data['client_uuid'])) {
-            $checkIn->client_uuid = $data['client_uuid'];
-        }
-        $checkIn->save();
+        AuditService::append('created', 'CheckIn', $checkIn->id, ['current' => $checkIn->toArray()]);
 
         $workCenter = $checkIn->workCenter;
 
@@ -191,7 +199,7 @@ class CheckInController extends Controller
 
         if (! $user->employee) {
             throw ValidationException::withMessages([
-                'tipo' => ['El usuario no tiene empleado asignado.'],
+                'tipo' => ['El usuario no tiene colaborador asignado.'],
             ]);
         }
 
@@ -199,37 +207,45 @@ class CheckInController extends Controller
 
         if (! $employee->activo) {
             throw ValidationException::withMessages([
-                'tipo' => ['El empleado está dado de baja.'],
+                'tipo' => ['El colaborador está dado de baja.'],
             ]);
         }
 
         $device = $this->resolveDevice($user, $data['device'] ?? []);
+        $fechaDispositivo = $this->normalizarFechaDispositivo($data['fecha_dispositivo'] ?? null);
+        $fechaPendiente = $this->normalizarFechaDispositivo($data['pending_checkin_datetime']);
 
-        $checkIn = DB::transaction(function () use ($employee, $user, $device, $data) {
-            return $this->geofence->registrar(
-                employee: $employee,
-                userId: $user->id,
-                device: $device,
-                tipo: $data['tipo'],
-                lat: (float) $data['lat'],
-                lng: (float) $data['lng'],
-                precisionMetros: isset($data['precision_metros']) ? (float) $data['precision_metros'] : null,
-                fechaDispositivo: $data['fecha_dispositivo'] ?? null,
+        $checkIn = AuditService::withoutGenericEvents(function () use ($employee, $user, $device, $data, $fechaDispositivo, $fechaPendiente) {
+            $checkIn = DB::transaction(function () use ($employee, $user, $device, $data, $fechaDispositivo) {
+                return $this->geofence->registrar(
+                    employee: $employee,
+                    userId: $user->id,
+                    device: $device,
+                    tipo: $data['tipo'],
+                    lat: (float) $data['lat'],
+                    lng: (float) $data['lng'],
+                    precisionMetros: isset($data['precision_metros']) ? (float) $data['precision_metros'] : null,
+                    fechaDispositivo: $fechaDispositivo,
+                );
+            });
+
+            $checkIn->clasificacion_horario = ClasificadorHorario::clasificar(
+                $employee,
+                $fechaPendiente,
+                $checkIn->tipo,
             );
+
+            $checkIn->checkin_type = $data['checkin_type'];
+            $checkIn->sync_status = CheckIn::SYNC_STATUS_PENDIENTE;
+            $checkIn->pending_checkin_datetime = $fechaPendiente;
+            $checkIn->synced_at = now();
+            $checkIn->client_uuid = $data['client_uuid'];
+            $checkIn->save();
+
+            return $checkIn;
         });
 
-        $checkIn->clasificacion_horario = ClasificadorHorario::clasificar(
-            $employee,
-            Carbon::parse($data['pending_checkin_datetime']),
-            $checkIn->tipo,
-        );
-
-        $checkIn->checkin_type = $data['checkin_type'];
-        $checkIn->sync_status = CheckIn::SYNC_STATUS_PENDIENTE;
-        $checkIn->pending_checkin_datetime = $data['pending_checkin_datetime'];
-        $checkIn->synced_at = now();
-        $checkIn->client_uuid = $data['client_uuid'];
-        $checkIn->save();
+        AuditService::append('created', 'CheckIn', $checkIn->id, ['current' => $checkIn->toArray()]);
 
         $workCenter = $checkIn->workCenter;
 
@@ -279,6 +295,21 @@ class CheckInController extends Controller
                 'activo' => true,
             ]
         );
+    }
+
+    /**
+     * Normaliza un timestamp enviado por el dispositivo a la zona horaria de la aplicación.
+     *
+     * La app móvil envía estos valores con `Date#toISOString()`, es decir UTC con sufijo "Z".
+     * Eloquent persiste el reloj tal cual, por lo que un valor UTC se guardaba sin convertir y
+     * luego se leía como hora local, quedando con horas de diferencia respecto a `created_at`
+     * y clasificando mal el horario. Se convierte aquí, en la frontera de entrada.
+     */
+    private function normalizarFechaDispositivo(?string $value): ?Carbon
+    {
+        return $value === null
+            ? null
+            : Carbon::parse($value)->setTimezone(config('app.timezone'));
     }
 
     private function mensaje(CheckIn $checkIn): string

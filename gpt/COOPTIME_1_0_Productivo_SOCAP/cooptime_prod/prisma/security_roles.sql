@@ -1,0 +1,5 @@
+-- Ejemplo de separación de permisos a nivel DB.
+-- Ajustar nombres de roles/usuarios a la infraestructura real.
+-- REVOKE UPDATE, DELETE ON "AuditEvent" FROM app_runtime;
+-- GRANT SELECT, INSERT ON "AuditEvent" TO app_runtime;
+-- REVOKE DELETE, UPDATE ON "TechnicalLog" FROM public;

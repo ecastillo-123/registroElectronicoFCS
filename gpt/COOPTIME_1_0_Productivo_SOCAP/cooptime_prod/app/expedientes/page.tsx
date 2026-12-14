@@ -1,0 +1,6 @@
+import AppShell from "@/components/AppShell";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Expediente electrónico</h1><div className="small">Concentrado cronológico por trabajador</div></div><div className="row"><button className="btn">+ Nuevo</button><button className="btn secondary">Exportar</button></div></div>
+<div className="card"><table className="table"><thead><tr><th>Trabajador</th><th>Registros</th><th>Incidencias</th><th>Correcciones</th><th>Evidencias</th><th>Integridad</th></tr></thead><tbody><tr><td>García Pérez, Ana</td><td>126</td><td>2</td><td>1</td><td>3</td><td>VERIFICADA</td></tr>
+<tr><td>López Ramírez, Carlos</td><td>119</td><td>1</td><td>0</td><td>1</td><td>VERIFICADA</td></tr></tbody></table></div>
+<div className="footerbox"><b>Trazabilidad:</b> las operaciones relevantes generan evento de auditoría. <b>Exhibición:</b> la información puede consultarse en modo solo lectura y asociarse a evidencias.</div>
+</div></AppShell>}

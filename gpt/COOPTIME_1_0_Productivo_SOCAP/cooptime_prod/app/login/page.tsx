@@ -1,0 +1,4 @@
+import {signIn} from "@/lib/auth";
+export default function Login(){
+ async function login(fd:FormData){"use server";await signIn("credentials",{email:fd.get("email"),password:fd.get("password"),redirectTo:"/dashboard"})}
+ return <main className="login"><form className="loginbox" action={login}><h1>COOPTIME</h1><p>Sistema de Gestión y Registro Electrónico de la Jornada Laboral</p><label className="label">Correo</label><input className="field" name="email" defaultValue="rh@cooptime.local"/><br/><label className="label">Contraseña</label><input className="field" type="password" name="password" defaultValue="Cambiar123!"/><br/><button className="btn" style={{width:"100%"}}>Ingresar</button><p className="small">Demo: rh@cooptime.local / Cambiar123!</p></form></main>}

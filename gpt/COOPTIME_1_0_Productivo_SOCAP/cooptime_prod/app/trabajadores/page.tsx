@@ -1,0 +1,3 @@
+import AppShell from "@/components/AppShell";
+import WorkerManager from "@/components/WorkerManager";
+export default function Page(){return <AppShell><div className="page"><div className="toolbar"><div><h1 style={{margin:"0 0 5px"}}>Gestión de trabajadores</h1><div className="small">CRUD, expediente, sucursal y jornada asignada.</div></div><div className="row"><button className="btn">+ Alta de trabajador</button><a className="btn secondary" href="/api/reports/excel">Excel</a></div></div><WorkerManager/><div className="footerbox">La baja es lógica: el historial de jornada, incidencias, correcciones y evidencias se conserva.</div></div></AppShell>}
