@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Central\Pages\CentralDashboard;
+use App\Filament\Central\Pages\ChangePassword;
 use App\Http\Middleware\EnsurePasswordChanged;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -38,6 +39,7 @@ class CentralPanelProvider extends PanelProvider
             ->discoverResources(in: app_path('Filament/Central/Resources'), for: 'App\Filament\Central\Resources')
             ->pages([
                 CentralDashboard::class,
+                ChangePassword::class,
             ])
             ->middleware([
                 EncryptCookies::class,

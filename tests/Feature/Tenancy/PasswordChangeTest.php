@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Tenancy;
 
+use App\Filament\Central\Pages\ChangePassword as CentralChangePassword;
 use App\Filament\Pages\ChangePassword;
 use App\Models\Employee;
 use App\Models\User;
@@ -39,6 +40,21 @@ class PasswordChangeTest extends TestCase
             'activo' => true,
             'central_user_id' => $user->getKey(),
         ]);
+
+        return $user;
+    }
+
+    private function flaggedSuperAdmin(): User
+    {
+        $user = User::create([
+            'name' => 'Super Admin',
+            'username' => 'flagged_super_'.bin2hex(random_bytes(3)),
+            'email' => 'flagged_super_'.bin2hex(random_bytes(3)).'@test.test',
+            'password' => 'temporary123',
+            'is_active' => true,
+            'must_change_password' => true,
+        ]);
+        $user->assignRole('super_admin');
 
         return $user;
     }
@@ -160,6 +176,47 @@ class PasswordChangeTest extends TestCase
 
         $this->actingAs($user->fresh())
             ->get('/admin')
+            ->assertOk();
+    }
+
+    public function test_web_redirects_flagged_super_admin_to_central_change_password_page(): void
+    {
+        $user = $this->flaggedSuperAdmin();
+        $this->actingAs($user);
+
+        $this->get('/central')->assertRedirect(url('/central/change-password'));
+
+        $this->get('/central/change-password')
+            ->assertOk()
+            ->assertSee('Cambiar contraseña');
+    }
+
+    public function test_web_central_change_password_clears_flag_and_restores_access(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('central'));
+        $user = $this->flaggedSuperAdmin();
+        $this->actingAs($user);
+
+        Livewire::test(CentralChangePassword::class)
+            ->set('current_password', 'wrong')
+            ->set('password', 'new-password-123')
+            ->set('password_confirmation', 'new-password-123')
+            ->call('changePassword')
+            ->assertHasErrors('current_password');
+
+        Livewire::test(CentralChangePassword::class)
+            ->set('current_password', 'temporary123')
+            ->set('password', 'new-password-123')
+            ->set('password_confirmation', 'new-password-123')
+            ->call('changePassword')
+            ->assertHasNoErrors();
+
+        $user->refresh();
+        $this->assertFalse($user->must_change_password);
+        $this->assertTrue(Hash::check('new-password-123', $user->password));
+
+        $this->actingAs($user->fresh())
+            ->get('/central')
             ->assertOk();
     }
 }

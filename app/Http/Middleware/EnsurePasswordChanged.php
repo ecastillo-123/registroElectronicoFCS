@@ -27,6 +27,10 @@ class EnsurePasswordChanged
                 ], 403);
             }
 
+            if ($user->hasRole('super_admin') || $request->is('central', 'central/*')) {
+                return redirect()->to(url('/central/change-password'));
+            }
+
             return redirect()->to(url('/admin/change-password'));
         }
 
