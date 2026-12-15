@@ -14,6 +14,7 @@ use App\Models\Shift;
 use App\Services\AuditService;
 use App\Services\CheckInExporter;
 use App\Services\CorrectionService;
+use App\Services\EmployeeOnboardingService;
 use App\Services\WorkdayEngine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,12 +30,16 @@ class WorkforceController extends Controller
 
     public function storeWorker(Request $request): JsonResponse
     {
-        $employee = Employee::create($request->validate([
+        $data = $request->validate([
             'numero_empleado' => ['required', 'string', 'max:50', 'unique:employees,numero_empleado'],
             'nombre' => ['required', 'string'], 'apellido_paterno' => ['required', 'string'], 'apellido_materno' => ['nullable', 'string'],
             'email' => ['nullable', 'email'], 'telefono' => ['nullable', 'string'], 'puesto' => ['nullable', 'string'], 'area' => ['nullable', 'string'], 'departamento' => ['nullable', 'string'],
             'work_center_id' => ['nullable', 'exists:work_centers,id'], 'shift_id' => ['nullable', 'exists:shifts,id'], 'fecha_ingreso' => ['nullable', 'date'],
-        ]));
+        ]);
+
+        $data = app(EmployeeOnboardingService::class)->linkFirstEmployeeToCreator($request->user(), $data);
+
+        $employee = Employee::create($data);
 
         return response()->json($employee->load(['workCenter', 'shift']), 201);
     }
