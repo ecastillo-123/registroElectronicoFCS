@@ -57,7 +57,7 @@ class ProvisioningTest extends TestCase
         $this->assertTrue($this->driver->exists('checador_coop_norte'));
 
         $this->assertTrue($result['created']);
-        $this->assertSame('admin', $admin->username);
+        $this->assertSame('coop-norte-admin', $admin->username);
         $this->assertSame(8, strlen($password));
         $this->assertTrue(Hash::check($password, $admin->password));
         $this->assertTrue($admin->must_change_password);
@@ -83,11 +83,23 @@ class ProvisioningTest extends TestCase
         $this->assertSame(0, Employee::query()->count());
     }
 
-    public function test_bootstrap_username_is_qualified_when_admin_is_taken(): void
+    public function test_bootstrap_username_always_includes_company_slug(): void
+    {
+        $result = $this->provisioner()->provisionNew([
+            'nombre' => 'Cooperativa Sur',
+            'slug' => 'coop-sur',
+            'db_name' => 'checador_coop_sur',
+        ]);
+
+        $this->assertSame('coop-sur-admin', $result['admin']->username);
+        $this->assertTrue(Hash::check($result['password'], $result['admin']->password));
+    }
+
+    public function test_bootstrap_username_collision_appends_suffix(): void
     {
         User::create([
             'name' => 'Existing Admin',
-            'username' => 'admin',
+            'username' => 'coop-sur-admin',
             'email' => 'existing_admin@test.test',
             'password' => 'password',
             'is_active' => true,
@@ -100,8 +112,7 @@ class ProvisioningTest extends TestCase
             'db_name' => 'checador_coop_sur',
         ]);
 
-        $this->assertNotSame('admin', $result['admin']->username);
-        $this->assertStringContainsString('coop-sur', $result['admin']->username);
+        $this->assertSame('coop-sur-admin-2', $result['admin']->username);
         $this->assertTrue(Hash::check($result['password'], $result['admin']->password));
     }
 

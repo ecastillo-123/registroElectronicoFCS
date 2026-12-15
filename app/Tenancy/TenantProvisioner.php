@@ -216,12 +216,7 @@ class TenantProvisioner
     private function uniqueBootstrapUsername(Company $company): string
     {
         $base = (string) config('tenancy.provisioning.bootstrap_username', 'admin');
-
-        if (! User::query()->where('username', $base)->exists()) {
-            return $base;
-        }
-
-        $candidate = $company->slug.'-admin';
+        $candidate = $company->slug.'-'.($base !== '' ? $base : 'admin');
 
         if (! User::query()->where('username', $candidate)->exists()) {
             return $candidate;
