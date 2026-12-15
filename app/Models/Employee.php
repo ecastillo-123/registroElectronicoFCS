@@ -39,6 +39,23 @@ class Employee extends TenantModel
         'fecha_baja',
         'estado_laboral',
         'departamento',
+        'rfc',
+        'curp',
+        'sexo',
+        'salario_diario',
+        'zona_salarial',
+        'edad_condicion',
+        'jornada_pactada',
+        'horario_pactado',
+        'estado_gestacion',
+        'fecha_probable_parto',
+        'fecha_real_parto',
+        'semanas_prenatales_transferidas',
+        'tipo_licencia',
+        'fecha_lactancia',
+        'fecha_adopcion',
+        'peligro_salud',
+        'fecha_permiso_paternidad',
     ];
 
     protected $casts = [
@@ -48,6 +65,14 @@ class Employee extends TenantModel
         'aviso_privacidad_aceptado_at' => 'datetime',
         'fecha_ingreso' => 'date',
         'fecha_baja' => 'date',
+        'salario_diario' => 'decimal:2',
+        'horario_pactado' => 'array',
+        'fecha_probable_parto' => 'date',
+        'fecha_real_parto' => 'date',
+        'fecha_lactancia' => 'date',
+        'fecha_adopcion' => 'date',
+        'peligro_salud' => 'boolean',
+        'fecha_permiso_paternidad' => 'date',
     ];
 
     public function workCenter(): BelongsTo

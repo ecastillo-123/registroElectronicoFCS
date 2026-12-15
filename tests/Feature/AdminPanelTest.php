@@ -276,30 +276,55 @@ class AdminPanelTest extends TestCase
             'activo' => true,
         ]);
 
+        $horario = [
+            'lunes' => [
+                'labora' => true,
+                'modalidad' => 'continua',
+                'entrada' => '09:00',
+                'salida' => '18:00',
+                'interrupcion_inicio' => '14:00',
+                'interrupcion_fin' => '15:00',
+                'puede_salir' => true,
+                'reposo_minutos' => 60,
+            ],
+        ];
+
         Livewire::test(CreateEmployee::class)
             ->fillForm([
                 'numero_empleado' => 'EMP-10',
                 'nombre' => 'Carlos',
                 'apellido_paterno' => 'Mendoza',
-                'identificador_unico' => 'CURP123456789',
-                'fecha_activacion' => '2026-01-15',
-                'puesto' => 'Operador de producción',
+                'apellido_materno' => 'López',
+                'rfc' => 'MELC850101ABC',
+                'curp' => 'MELC850101HDFNPR09',
+                'sexo' => 'hombre',
+                'telefono' => '7771234567',
+                'email' => 'carlos@test.test',
                 'area' => 'Línea 1',
-                'horario_asignado' => '06:00 – 14:00',
-                'device_id' => $device->id,
+                'departamento' => 'Producción',
+                'puesto' => 'Operador de producción',
+                'fecha_ingreso' => '2026-01-15',
+                'salario_diario' => '350.50',
+                'zona_salarial' => 'salario_minimo_general',
+                'edad_condicion' => 'mayor_18',
+                'jornada_pactada' => '2027_46',
+                'horario_pactado' => $horario,
+                'fecha_permiso_paternidad' => '2026-02-01',
             ])
             ->call('create')
             ->assertHasNoFormErrors();
 
-        $this->assertDatabaseHas('employees', [
-            'numero_empleado' => 'EMP-10',
-            'identificador_unico' => 'CURP123456789',
-            'fecha_activacion' => '2026-01-15 00:00:00',
-            'puesto' => 'Operador de producción',
-            'area' => 'Línea 1',
-            'horario_asignado' => '06:00 – 14:00',
-            'device_id' => $device->id,
-        ], 'tenant');
+        $employee = Employee::query()->where('numero_empleado', 'EMP-10')->firstOrFail();
+
+        $this->assertSame('MELC850101ABC', $employee->rfc);
+        $this->assertSame('MELC850101HDFNPR09', $employee->curp);
+        $this->assertSame('hombre', $employee->sexo);
+        $this->assertSame('Línea 1', $employee->area);
+        $this->assertSame('Operador de producción', $employee->puesto);
+        $this->assertSame('2027_46', $employee->jornada_pactada);
+        $this->assertSame(480, $employee->horario_pactado['lunes']['efectivas_minutos']);
+        $this->assertSame('2026-02-01', $employee->fecha_permiso_paternidad?->format('Y-m-d'));
+        $this->assertNull($employee->fecha_probable_parto);
     }
 
     public function test_consulta_solo_ve_sus_checadas(): void

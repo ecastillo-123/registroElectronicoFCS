@@ -34,8 +34,6 @@ class EmployeeOnboardingTest extends TestCase
                 'numero_empleado' => 'EMP-FIRST',
                 'nombre' => 'Luis Enrique',
                 'apellido_paterno' => 'Vicente',
-                'estado_laboral' => 'activo',
-                'activo' => true,
             ])
             ->call('create')
             ->assertHasNoFormErrors();
@@ -55,8 +53,6 @@ class EmployeeOnboardingTest extends TestCase
                 'numero_empleado' => 'EMP-SECOND',
                 'nombre' => 'Segundo',
                 'apellido_paterno' => 'Colaborador',
-                'estado_laboral' => 'activo',
-                'activo' => true,
             ])
             ->call('create')
             ->assertHasNoFormErrors();
