@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\Employee;
+use App\Models\User;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -42,11 +43,20 @@ class UserForm
                             ->required(),
                         Select::make('employee_id')
                             ->label('Colaborador')
-                            ->options(fn () => Employee::query()
-                                ->whereNull('central_user_id')
-                                ->get()
-                                ->mapWithKeys(fn (Employee $employee) => [$employee->id => "{$employee->numero_empleado} — {$employee->nombre_completo}"])
-                                ->all())
+                            ->options(function (?User $record): array {
+                                return Employee::query()
+                                    ->where(function ($query) use ($record): void {
+                                        $query->whereNull('central_user_id');
+
+                                        if ($record instanceof User) {
+                                            $query->orWhere('central_user_id', $record->getKey());
+                                        }
+                                    })
+                                    ->orderBy('numero_empleado')
+                                    ->get()
+                                    ->mapWithKeys(fn (Employee $employee) => [$employee->id => "{$employee->numero_empleado} — {$employee->nombre_completo}"])
+                                    ->all();
+                            })
                             ->searchable()
                             ->placeholder('Sin colaborador')
                             ->helperText('Obligatorio cuando la cooperativa ya tiene colaboradores.'),
