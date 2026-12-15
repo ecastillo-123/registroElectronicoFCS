@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Tenancy\CentralTenantContext;
 use App\Tenancy\TenantDatabaseDriver;
 use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Tests\Concerns\InteractsWithTenancy;
 use Tests\Support\FakeTenantDatabaseDriver;
@@ -103,6 +104,40 @@ class CentralPanelTest extends TestCase
         $this->assertTrue($membership->active);
         $this->assertTrue($membership->user->must_change_password);
         $this->assertTrue($membership->user->hasRole('admin'));
+    }
+
+    public function test_creating_cooperativa_redirects_to_list_and_opens_credentials_modal(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('central'));
+        $superAdmin = $this->superAdmin();
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateCooperativa::class)
+            ->fillForm([
+                'nombre' => 'Cooperativa Modal',
+                'direccion' => 'Av. Modal 456',
+                'slug' => 'coop-modal',
+                'db_name' => 'checador_coop_modal',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors()
+            ->assertRedirect(CooperativaResource::getUrl('index'));
+
+        $company = Company::query()->where('slug', 'coop-modal')->firstOrFail();
+        $membership = Membership::query()->where('company_id', $company->getKey())->firstOrFail();
+        $credentials = session('cooperativa_admin_credentials');
+
+        $this->assertIsArray($credentials);
+        $this->assertSame('Cooperativa Modal', $credentials['company']);
+        $this->assertSame((string) $membership->user->username, $credentials['username']);
+        $this->assertNotEmpty($credentials['password']);
+        $this->assertTrue(Hash::check($credentials['password'], $membership->user->password));
+
+        Livewire::test(ListCooperativas::class)
+            ->assertActionMounted('showCredentials')
+            ->assertMountedActionModalSee($credentials['username'])
+            ->assertMountedActionModalSeeHtml(e($credentials['password']))
+            ->assertMountedActionModalSee('Copiar');
     }
 
     public function test_editing_active_cooperativa_rejects_slug_and_db_name_changes(): void

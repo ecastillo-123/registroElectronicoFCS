@@ -26,15 +26,28 @@ class CreateCooperativa extends CreateRecord
         return $result['company'];
     }
 
-    protected function getCreatedNotification(): ?Notification
+    protected function afterCreate(): void
     {
         if ($this->temporaryPassword === null) {
-            return parent::getCreatedNotification();
+            return;
         }
 
+        session()->flash('cooperativa_admin_credentials', [
+            'company' => (string) ($this->getRecord()?->nombre ?? ''),
+            'username' => (string) $this->temporaryUsername,
+            'password' => (string) $this->temporaryPassword,
+        ]);
+    }
+
+    protected function getRedirectUrl(): string
+    {
+        return static::getResource()::getUrl('index');
+    }
+
+    protected function getCreatedNotification(): ?Notification
+    {
         return Notification::make()
-            ->title('Cooperativa provisionada')
-            ->body("Usuario: {$this->temporaryUsername} · Contraseña temporal (se muestra una sola vez): {$this->temporaryPassword}")
+            ->title('Cooperativa creada')
             ->success();
     }
 }
