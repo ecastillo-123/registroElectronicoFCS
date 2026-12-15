@@ -9,6 +9,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralIncidentResource extends CentralReadOnlyResource
 {
@@ -77,6 +78,62 @@ class CentralIncidentResource extends CentralReadOnlyResource
             ])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Incidencias';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Colaborador',
+            'Puesto / departamento / sucursal',
+            'Registro original',
+            'Tipo',
+            'Estado',
+            'Motivo',
+            'Creada',
+            'Resuelta',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return ['employee.workCenter'];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var Incident $record */
+        $employee = $record->employee;
+
+        return [
+            $employee
+                ? trim(($employee->numero_empleado ?? '').' — '.($employee->nombre_completo ?? ''))
+                : '',
+            collect([
+                $employee?->puesto,
+                $employee?->departamento,
+                $employee?->workCenter?->nombre,
+            ])->filter()->implode(' / '),
+            $record->check_in_id !== null ? (string) $record->check_in_id : '',
+            (string) $record->tipo_label,
+            (string) $record->estado_label,
+            (string) ($record->motivo ?? ''),
+            $record->created_at?->format('d/m/Y H:i') ?? '',
+            $record->aprobado_at?->format('d/m/Y H:i') ?? '',
+        ];
     }
 
     public static function getPages(): array

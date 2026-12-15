@@ -19,6 +19,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralCheckInResource extends CentralReadOnlyResource
 {
@@ -338,6 +339,69 @@ class CentralCheckInResource extends CentralReadOnlyResource
                     ->label('Ver detalle'),
             ])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Registros de Jornada';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Fecha',
+            'Hora',
+            'Tipo',
+            'No. colaborador',
+            'Colaborador',
+            'Usuario',
+            'Centro de trabajo',
+            'Dispositivo',
+            'Ubicación',
+            'Distancia (m)',
+            'Clasificación horario',
+            'Dentro del área',
+            'Estatus',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return ['employee', 'workCenter', 'device', 'effects'];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var CheckIn $record */
+        $fechaHora = $record->fecha_dispositivo ?? $record->created_at;
+        $actorId = is_numeric($record->user_id) ? (int) $record->user_id : null;
+
+        return [
+            $fechaHora?->format('d/m/Y') ?? '',
+            $fechaHora?->format('H:i:s') ?? '',
+            ucfirst((string) $record->tipo),
+            (string) ($record->employee?->numero_empleado ?? ''),
+            (string) ($record->employee?->nombre_completo ?? ''),
+            (string) (app(EmployeeResolver::class)->userById($actorId)?->email ?? ''),
+            (string) ($record->workCenter?->nombre ?? ''),
+            $record->device ? trim(($record->device->marca ?? '').' '.($record->device->modelo ?? '')) : '',
+            $record->lat !== null && $record->lng !== null
+                ? number_format((float) $record->lat, 3).', '.number_format((float) $record->lng, 3)
+                : '',
+            $record->distancia_metros !== null ? number_format((float) $record->distancia_metros, 1) : '',
+            (string) $record->clasificacion_horario_detalle,
+            $record->dentro_rango ? 'Dentro' : 'Fuera',
+            (string) $record->estado_label,
+        ];
     }
 
     public static function getPages(): array

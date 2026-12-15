@@ -9,6 +9,7 @@ use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralAuditEventResource extends CentralReadOnlyResource
 {
@@ -57,6 +58,49 @@ class CentralAuditEventResource extends CentralReadOnlyResource
             ->filters([])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Auditoría';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Fecha',
+            'Evento',
+            'Entidad',
+            'ID',
+            'Usuario',
+            'Hash',
+            'Hash anterior',
+        ];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var AuditEvent $record */
+        $actorId = $record->actor_id;
+        $actorName = is_numeric($actorId)
+            ? (app(EmployeeResolver::class)->userById((int) $actorId)?->name ?? 'Sistema')
+            : 'Sistema';
+
+        return [
+            $record->ocurrido_at?->format('d/m/Y H:i:s') ?? '',
+            (string) ($record->tipo_evento ?? ''),
+            (string) ($record->tipo_entidad ?? ''),
+            $record->entidad_id !== null ? (string) $record->entidad_id : '',
+            $actorName,
+            (string) ($record->hash ?? ''),
+            (string) ($record->hash_anterior ?? ''),
+        ];
     }
 
     public static function getPages(): array

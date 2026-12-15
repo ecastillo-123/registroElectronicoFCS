@@ -9,6 +9,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralRoleResource extends CentralReadOnlyResource
 {
@@ -63,6 +64,45 @@ class CentralRoleResource extends CentralReadOnlyResource
             ->filters([])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Roles';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Rol',
+            'Permisos',
+            'Usuarios',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return ['permissions', 'users'];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var Role $record */
+
+        return [
+            (string) ($record->name ?? ''),
+            $record->permissions->count(),
+            $record->users->count(),
+        ];
     }
 
     public static function getPages(): array

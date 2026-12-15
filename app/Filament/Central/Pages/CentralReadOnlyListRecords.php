@@ -2,12 +2,15 @@
 
 namespace App\Filament\Central\Pages;
 
+use App\Filament\Central\Pages\Concerns\InteractsWithCentralExports;
 use App\Tenancy\CentralTenantContext;
 use Filament\Resources\Pages\ListRecords;
 use Illuminate\Contracts\Support\Htmlable;
 
 abstract class CentralReadOnlyListRecords extends ListRecords
 {
+    use InteractsWithCentralExports;
+
     public function getSubheading(): string|Htmlable|null
     {
         $company = app(CentralTenantContext::class)->selectedCompany();
@@ -19,6 +22,6 @@ abstract class CentralReadOnlyListRecords extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [];
+        return $this->getCentralExportActions();
     }
 }

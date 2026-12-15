@@ -5,12 +5,14 @@ namespace App\Filament\Central\Resources;
 use App\Filament\Central\Resources\CentralUserResource\Pages\ListCentralUsers;
 use App\Models\User;
 use App\Services\EmployeeResolver;
+use App\Tenancy\CentralTenantContext;
 use App\Tenancy\TenantManager;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralUserResource extends CentralReadOnlyResource
 {
@@ -85,6 +87,48 @@ class CentralUserResource extends CentralReadOnlyResource
             ->filters([])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Usuarios';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Nombre',
+            'Usuario',
+            'Correo',
+            'Colaborador',
+            'Rol',
+            'Activo',
+        ];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var User $record */
+        $employee = app(EmployeeResolver::class)->forUser($record);
+        $companyId = app(CentralTenantContext::class)->selectedCompany()?->getKey();
+        $role = $companyId !== null ? $record->membershipFor($companyId)?->role : null;
+
+        return [
+            (string) ($record->name ?? ''),
+            (string) ($record->username ?? ''),
+            (string) ($record->email ?? ''),
+            $employee
+                ? trim(($employee->numero_empleado ?? '').' — '.($employee->nombre_completo ?? ''))
+                : '',
+            (string) ($role ?? ''),
+            $record->is_active ? 'Activo' : 'Inactivo',
+        ];
     }
 
     public static function getPages(): array

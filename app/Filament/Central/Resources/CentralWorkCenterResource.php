@@ -9,6 +9,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralWorkCenterResource extends CentralReadOnlyResource
 {
@@ -69,6 +70,53 @@ class CentralWorkCenterResource extends CentralReadOnlyResource
             ])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Centros de Trabajo / Sucursales';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Nombre',
+            'Dirección',
+            'Latitud',
+            'Longitud',
+            'Radio (m)',
+            'Colaboradores',
+            'Activo',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return ['employees'];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var WorkCenter $record */
+
+        return [
+            (string) ($record->nombre ?? ''),
+            (string) ($record->direccion ?? ''),
+            number_format((float) $record->lat, 6),
+            number_format((float) $record->lng, 6),
+            number_format((int) $record->radio_metros),
+            $record->employees->count(),
+            $record->activo ? 'Activo' : 'Inactivo',
+        ];
     }
 
     public static function getPages(): array

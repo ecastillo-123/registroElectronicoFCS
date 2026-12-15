@@ -9,6 +9,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralShiftResource extends CentralReadOnlyResource
 {
@@ -56,6 +57,51 @@ class CentralShiftResource extends CentralReadOnlyResource
             ])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Jornadas';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Código',
+            'Nombre',
+            'Hora entrada',
+            'Hora salida',
+            'Colaboradores',
+            'Activo',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return ['employees'];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var Shift $record */
+
+        return [
+            (string) ($record->codigo ?? ''),
+            (string) ($record->nombre ?? ''),
+            (string) ($record->hora_inicio ?? ''),
+            (string) ($record->hora_fin ?? ''),
+            $record->employees->count(),
+            $record->activo ? 'Activo' : 'Inactivo',
+        ];
     }
 
     public static function getPages(): array

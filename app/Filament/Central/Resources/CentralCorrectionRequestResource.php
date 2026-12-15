@@ -9,6 +9,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralCorrectionRequestResource extends CentralReadOnlyResource
 {
@@ -62,6 +63,58 @@ class CentralCorrectionRequestResource extends CentralReadOnlyResource
             ])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Correcciones';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Colaborador',
+            'Registro original',
+            'Tipo propuesto',
+            'Fecha propuesta',
+            'Estado',
+            'Solicitada',
+            'Resuelta',
+            'Motivo',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return ['employee'];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var CorrectionRequest $record */
+        $employee = $record->employee;
+
+        return [
+            $employee
+                ? trim(($employee->numero_empleado ?? '').' — '.($employee->nombre_completo ?? ''))
+                : '',
+            $record->check_in_id !== null ? (string) $record->check_in_id : '',
+            ucfirst((string) $record->tipo_propuesto),
+            $record->fecha_hora_propuesta?->format('d/m/Y H:i') ?? '',
+            (string) $record->estado_label,
+            $record->created_at?->format('d/m/Y H:i') ?? '',
+            $record->aprobado_at?->format('d/m/Y H:i') ?? '',
+            (string) ($record->motivo ?? ''),
+        ];
     }
 
     public static function getPages(): array

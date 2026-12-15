@@ -8,6 +8,7 @@ use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralRuleSetResource extends CentralReadOnlyResource
 {
@@ -52,6 +53,43 @@ class CentralRuleSetResource extends CentralReadOnlyResource
             ])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Reglas de jornada';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Nombre',
+            'Versión',
+            'Vigente desde',
+            'Vigente hasta',
+            'Horas diarias',
+            'Activa',
+        ];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var RuleSet $record */
+
+        return [
+            (string) ($record->nombre ?? ''),
+            (string) ($record->version ?? ''),
+            $record->vigente_desde?->format('d/m/Y') ?? '',
+            $record->vigente_hasta?->format('d/m/Y') ?? '—',
+            (string) ($record->horas_diarias ?? ''),
+            $record->activo ? 'Activa' : 'Inactiva',
+        ];
     }
 
     public static function getPages(): array

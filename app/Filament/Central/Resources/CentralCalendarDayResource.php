@@ -9,6 +9,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralCalendarDayResource extends CentralReadOnlyResource
 {
@@ -50,6 +51,37 @@ class CentralCalendarDayResource extends CentralReadOnlyResource
             ])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Días inhábiles';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Fecha',
+            'Tipo',
+            'Etiqueta',
+        ];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var CalendarDay $record */
+
+        return [
+            $record->fecha?->format('d/m/Y') ?? '',
+            (string) ($record->tipo_label ?? $record->tipo ?? ''),
+            (string) ($record->etiqueta ?? ''),
+        ];
     }
 
     public static function getPages(): array

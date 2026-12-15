@@ -12,6 +12,7 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralLeaveRequestResource extends CentralReadOnlyResource
 {
@@ -127,6 +128,56 @@ class CentralLeaveRequestResource extends CentralReadOnlyResource
             ])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Vacaciones y Ausencias';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Colaborador',
+            'Tipo',
+            'Fecha inicio',
+            'Fecha fin',
+            'Días',
+            'Estatus',
+            'Nota',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return ['employee'];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var LeaveRequest $record */
+        $employee = $record->employee;
+
+        return [
+            $employee
+                ? trim(($employee->numero_empleado ?? '').' — '.($employee->nombre_completo ?? ''))
+                : '',
+            (string) $record->tipo_label,
+            $record->fecha_inicio?->format('d/m/Y') ?? '',
+            $record->fecha_fin?->format('d/m/Y') ?? '',
+            $record->dias !== null ? (int) $record->dias : '',
+            (string) $record->estatus_label,
+            (string) ($record->nota ?? ''),
+        ];
     }
 
     public static function getPages(): array

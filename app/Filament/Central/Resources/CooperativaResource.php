@@ -16,6 +16,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CooperativaResource extends Resource
 {
@@ -124,6 +125,49 @@ class CooperativaResource extends Resource
                         return redirect('/central/registros-de-jornada');
                     }),
             ]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Cooperativas';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'Nombre',
+            'Slug',
+            'Base de datos',
+            'Estado',
+            'Creada',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return [];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var Company $record */
+
+        return [
+            (string) ($record->nombre ?? ''),
+            (string) ($record->slug ?? ''),
+            (string) ($record->db_name ?? ''),
+            (string) ($record->status ?? ''),
+            $record->created_at?->format('d/m/Y H:i') ?? '',
+        ];
     }
 
     public static function getPages(): array

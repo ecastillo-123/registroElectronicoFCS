@@ -2,6 +2,7 @@
 
 namespace App\Filament\Central\Resources\CooperativaResource\Pages;
 
+use App\Filament\Central\Pages\Concerns\InteractsWithCentralExports;
 use App\Filament\Central\Resources\CooperativaResource;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -9,6 +10,8 @@ use Filament\Resources\Pages\ListRecords;
 
 class ListCooperativas extends ListRecords
 {
+    use InteractsWithCentralExports;
+
     protected static string $resource = CooperativaResource::class;
 
     /**
@@ -41,6 +44,7 @@ class ListCooperativas extends ListRecords
     {
         return [
             CreateAction::make(),
+            ...$this->getCentralExportActions(),
         ];
     }
 

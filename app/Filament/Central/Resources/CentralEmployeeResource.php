@@ -10,6 +10,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class CentralEmployeeResource extends CentralReadOnlyResource
 {
@@ -66,6 +67,55 @@ class CentralEmployeeResource extends CentralReadOnlyResource
             ])
             ->recordActions([])
             ->toolbarActions([]);
+    }
+
+    public static function exportTitle(): string
+    {
+        return 'Colaboradores';
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportHeadings(): array
+    {
+        return [
+            'No. colaborador',
+            'Nombre completo',
+            'Correo',
+            'Teléfono',
+            'Centro de trabajo',
+            'Puesto',
+            'Departamento',
+            'Activo',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function exportEagerLoad(): array
+    {
+        return ['workCenter'];
+    }
+
+    /**
+     * @return array<int, string|int>
+     */
+    public static function exportRow(Model $record): array
+    {
+        /** @var Employee $record */
+
+        return [
+            (string) ($record->numero_empleado ?? ''),
+            (string) ($record->nombre_completo ?? ''),
+            (string) ($record->email ?? ''),
+            (string) ($record->telefono ?? ''),
+            (string) ($record->workCenter?->nombre ?? ''),
+            (string) ($record->puesto ?? ''),
+            (string) ($record->departamento ?? ''),
+            $record->activo ? 'Activo' : 'Inactivo',
+        ];
     }
 
     public static function getPages(): array
