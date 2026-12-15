@@ -160,7 +160,9 @@
         .emp-schedule td { padding: .3rem; vertical-align: middle; }
         .emp-day { color: var(--emp-navy); font-size: .8rem; font-weight: 700; white-space: nowrap; }
         html.dark .emp-day { color: #BFDBFE; }
-        .emp-center { text-align: center; }
+        .emp-table td.emp-center,
+        .emp-schedule td.emp-center { text-align: center; vertical-align: middle; }
+        .emp-schedule td.emp-center .emp-check { margin-left: auto; margin-right: auto; }
         .emp-schedule .emp-input { font-size: .76rem; min-height: 1.9rem; padding: .25rem .3rem; }
         .emp-schedule .emp-min { text-align: center; width: 4.5rem; }
         .emp-effective {
@@ -227,6 +229,14 @@
         @media (max-width: 900px) {
             .emp-ficha th { white-space: normal; }
             .emp-ficha td { width: auto; }
+        }
+        @media print {
+            html, body { background: #ffffff !important; }
+            .fi-sidebar, .fi-topbar, .fi-page-header-main-ctn, .fi-form-actions, .fi-sc-actions, .fi-ac, .emp-picker-btn { display: none !important; }
+            .fi-main, .fi-main-ctn, .fi-page, .fi-page-content { margin: 0 !important; max-width: none !important; padding: 0 !important; }
+            .emp-sheet { gap: .6rem; }
+            .emp-sheet-card { break-inside: avoid; box-shadow: none; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
 

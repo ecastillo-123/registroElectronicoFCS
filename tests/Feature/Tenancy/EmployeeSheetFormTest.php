@@ -5,9 +5,11 @@ namespace Tests\Feature\Tenancy;
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
 use App\Filament\Resources\Employees\Pages\EditEmployee;
 use App\Models\Employee;
+use App\Services\EmployeeSheetExporter;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Tests\Concerns\InteractsWithTenancy;
 use Tests\TestCase;
 
@@ -58,8 +60,73 @@ class EmployeeSheetFormTest extends TestCase
             ->assertSee('data-day="lunes"', false)
             ->assertSee('data-efectivas="lunes"', false)
             ->assertSee('recalcularHorario', false)
+            ->assertSeeInOrder(['Cancelar', 'Imprimir', 'Exportar PDF', 'Exportar Excel'])
+            ->assertSee('.emp-schedule td.emp-center', false)
             ->assertDontSee('Dispositivo asignado')
             ->assertDontSee('Identificador único');
+    }
+
+    public function test_employee_sheet_exports_to_excel_and_pdf(): void
+    {
+        $admin = $this->createCoopUser($this->defaultCompany, 'admin', [
+            'username' => 'sheet_admin_export',
+            'email' => 'sheet_admin_export@test.test',
+        ]);
+        $this->actingAs($admin);
+
+        $data = [
+            'numero_empleado' => 'EMP-EXP-01',
+            'nombre' => 'María',
+            'apellido_paterno' => 'López',
+            'apellido_materno' => 'Ramos',
+            'rfc' => 'LORM900101ABC',
+            'curp' => 'LORM900101MDFNPR09',
+            'sexo' => 'mujer',
+            'telefono' => '7771234567',
+            'email' => 'maria@test.test',
+            'area' => 'Administración',
+            'departamento' => 'Recursos Humanos',
+            'puesto' => 'Analista',
+            'fecha_ingreso' => '2026-01-15',
+            'salario_diario' => '420.00',
+            'zona_salarial' => 'frontera_norte',
+            'edad_condicion' => 'mayor_18',
+            'jornada_pactada' => '2028_44',
+            'horario_pactado' => [
+                'lunes' => [
+                    'labora' => true,
+                    'modalidad' => 'continua',
+                    'entrada' => '09:00',
+                    'salida' => '18:00',
+                    'interrupcion_inicio' => '14:00',
+                    'interrupcion_fin' => '15:00',
+                    'puede_salir' => true,
+                    'reposo_minutos' => 60,
+                ],
+            ],
+            'estado_gestacion' => 'aplica',
+            'fecha_probable_parto' => '2026-08-15',
+            'tipo_licencia' => 'parto_6_6',
+            'peligro_salud' => true,
+        ];
+
+        $sheet = EmployeeSheetExporter::prepare($data);
+
+        $this->assertSame('EMP-EXP-01', $sheet['ficha'][0]['value']);
+        $this->assertSame('Mujer', $sheet['ficha'][6]['value']);
+        $this->assertSame('08:00', $sheet['horario'][0]['efectivas']);
+        $this->assertSame('08:00 hrs', $sheet['total_semanal']);
+        $this->assertNotEmpty($sheet['maternidad']);
+        $this->assertSame([], $sheet['paternidad']);
+
+        $excel = EmployeeSheetExporter::excel($data);
+        $this->assertSame(200, $excel->getStatusCode());
+        $this->assertStringContainsString('.xlsx', (string) $excel->headers->get('content-disposition'));
+
+        $pdf = EmployeeSheetExporter::pdf($data);
+        $this->assertInstanceOf(StreamedResponse::class, $pdf);
+        $this->assertStringContainsString('application/pdf', (string) $pdf->headers->get('content-type'));
+        $this->assertStringContainsString('.pdf', (string) $pdf->headers->get('content-disposition'));
     }
 
     public function test_schedule_effective_minutes_and_maternity_fields_are_saved_for_woman(): void
