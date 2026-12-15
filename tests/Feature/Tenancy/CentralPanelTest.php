@@ -5,9 +5,11 @@ namespace Tests\Feature\Tenancy;
 use App\Filament\Central\Resources\CooperativaResource;
 use App\Filament\Central\Resources\CooperativaResource\Pages\CreateCooperativa;
 use App\Filament\Central\Resources\CooperativaResource\Pages\EditCooperativa;
+use App\Filament\Central\Resources\CooperativaResource\Pages\ListCooperativas;
 use App\Models\Company;
 use App\Models\Membership;
 use App\Models\User;
+use App\Tenancy\CentralTenantContext;
 use App\Tenancy\TenantDatabaseDriver;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -155,5 +157,50 @@ class CentralPanelTest extends TestCase
             ->get('/central')
             ->assertOk()
             ->assertSee('Métricas globales', false);
+    }
+
+    public function test_list_cooperativas_exposes_create_action(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('central'));
+        $superAdmin = $this->superAdmin();
+        $this->actingAs($superAdmin);
+
+        Livewire::test(ListCooperativas::class)
+            ->assertActionExists('create');
+    }
+
+    public function test_ver_datos_action_selects_company_and_redirects(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('central'));
+        $superAdmin = $this->superAdmin();
+        $this->actingAs($superAdmin);
+        $company = $this->createTenantCompany('coop-ver-datos', 'Cooperativa Ver Datos');
+
+        Livewire::test(ListCooperativas::class)
+            ->callTableAction('ver_datos', $company)
+            ->assertRedirect('/central/registros-de-jornada');
+
+        $this->assertSame($company->getKey(), session(CentralTenantContext::SESSION_KEY));
+    }
+
+    public function test_super_admin_can_create_cooperativa_without_db_name(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('central'));
+        $superAdmin = $this->superAdmin();
+        $this->actingAs($superAdmin);
+
+        Livewire::test(CreateCooperativa::class)
+            ->fillForm([
+                'nombre' => 'Cooperativa Auto',
+                'direccion' => 'Av. Auto 456',
+                'slug' => 'coop-auto',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $company = Company::query()->where('slug', 'coop-auto')->firstOrFail();
+        $this->assertSame('checador_coop_auto', $company->db_name);
+        $this->assertSame('active', $company->status);
+        $this->assertTrue($this->driver->exists('checador_coop_auto'));
     }
 }

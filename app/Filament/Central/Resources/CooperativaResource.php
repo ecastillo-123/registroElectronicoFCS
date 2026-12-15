@@ -6,7 +6,9 @@ use App\Filament\Central\Resources\CooperativaResource\Pages\CreateCooperativa;
 use App\Filament\Central\Resources\CooperativaResource\Pages\EditCooperativa;
 use App\Filament\Central\Resources\CooperativaResource\Pages\ListCooperativas;
 use App\Models\Company;
+use App\Tenancy\CentralTenantContext;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -85,15 +87,17 @@ class CooperativaResource extends Resource
                             ->label('Slug')
                             ->required()
                             ->unique(ignoreRecord: true)
+                            ->regex('/^[a-z0-9]+(?:-[a-z0-9]+)*$/')
                             ->rules([fn (?Company $record): \Closure => self::identityChangeRule('slug', $record)])
                             ->helperText('Identificador único en minúsculas, números y guiones.')
                             ->maxLength(100),
                         TextInput::make('db_name')
                             ->label('Base de datos del tenant')
-                            ->required()
+                            ->nullable()
                             ->unique(ignoreRecord: true)
+                            ->regex('/^[a-z0-9_]+$/')
                             ->rules([fn (?Company $record): \Closure => self::identityChangeRule('db_name', $record)])
-                            ->helperText('Solo minúsculas, números y guiones bajos. Se crea automáticamente al provisionar.')
+                            ->helperText('Opcional. Solo minúsculas, números y guiones bajos; si se omite se deriva del slug y se crea automáticamente al provisionar.')
                             ->maxLength(100),
                     ]),
             ]);
@@ -108,6 +112,17 @@ class CooperativaResource extends Resource
                 TextColumn::make('db_name')->label('Base de datos'),
                 TextColumn::make('status')->label('Estado')->badge(),
                 TextColumn::make('created_at')->label('Creada')->dateTime('d/m/Y H:i'),
+            ])
+            ->recordActions([
+                Action::make('ver_datos')
+                    ->label('Ver datos')
+                    ->icon('heroicon-o-eye')
+                    ->visible(fn (Company $record): bool => $record->status === 'active')
+                    ->action(function (Company $record) {
+                        app(CentralTenantContext::class)->setCompany($record);
+
+                        return redirect('/central/registros-de-jornada');
+                    }),
             ]);
     }
 

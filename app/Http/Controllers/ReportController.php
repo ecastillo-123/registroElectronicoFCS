@@ -24,7 +24,11 @@ class ReportController extends Controller
             'fecha' => ['nullable', 'date'],
             'desde' => ['nullable', 'date'],
             'hasta' => ['nullable', 'date'],
-            'employee_id' => ['nullable', 'integer', 'exists:employees,id'],
+            'employee_id' => [
+                'nullable',
+                'integer',
+                Rule::exists((string) config('tenancy.tenant_connection', 'tenant').'.employees', 'id'),
+            ],
         ]);
 
         $tipo = $data['tipo'];

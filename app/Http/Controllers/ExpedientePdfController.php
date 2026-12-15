@@ -7,6 +7,7 @@ use App\Services\ExpedienteBuilder;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class ExpedientePdfController extends Controller
@@ -16,7 +17,10 @@ class ExpedientePdfController extends Controller
         abort_unless($request->user()?->can('ver_auditoria'), 403);
 
         $data = $request->validate([
-            'employee_id' => 'required|exists:employees,id',
+            'employee_id' => [
+                'required',
+                Rule::exists((string) config('tenancy.tenant_connection', 'tenant').'.employees', 'id'),
+            ],
             'from' => 'required|date',
             'to' => 'required|date|after_or_equal:from',
         ]);

@@ -47,6 +47,35 @@ class TenantManager
     }
 
     /**
+     * Configure the tenant connection for read-only central access without
+     * changing the default connection used by central sessions and cache.
+     */
+    public function connectReadOnly(Company $company): void
+    {
+        $this->company = $company;
+        $this->context = new TenantContext(
+            companyId: (int) $company->getKey(),
+            role: 'super_admin',
+            dbName: $company->db_name,
+        );
+
+        if (! config('tenancy.enabled', true)) {
+            return;
+        }
+
+        $connection = $this->tenantConnection();
+        $driver = config("database.connections.{$connection}.driver");
+
+        if ($driver === 'sqlite') {
+            config(["database.connections.{$connection}.database" => $this->tenantDatabasePath($company->db_name)]);
+        } else {
+            config(["database.connections.{$connection}.database" => $company->db_name]);
+        }
+
+        DB::purge($connection);
+    }
+
+    /**
      * Switch the tenant connection to a raw database name. Used by legacy
      * migration where no central Company record exists yet.
      */

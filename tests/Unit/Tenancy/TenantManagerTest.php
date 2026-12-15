@@ -167,6 +167,39 @@ class TenantManagerTest extends TestCase
         MysqlTenantDatabaseDriver::assertValidIdentifier('checador; DROP DATABASE checador');
     }
 
+    public function test_connect_read_only_configures_tenant_connection_without_changing_default(): void
+    {
+        $manager = app(TenantManager::class);
+        $company = $this->createTenantCompany('coop-readonly', 'Solo Lectura');
+
+        $employeeId = $manager->runFor($company, fn (): int => Employee::create([
+            'numero_empleado' => 'RO-001',
+            'nombre' => 'Lectura',
+            'apellido_paterno' => 'Solo',
+            'activo' => true,
+        ])->getKey());
+
+        $manager->reset();
+        $manager->connectReadOnly($company);
+
+        $this->assertSame('central', DB::getDefaultConnection());
+        $this->assertSame($company->getKey(), $manager->connectedCompany()?->getKey());
+        $this->assertSame($company->getKey(), $manager->context()?->companyId);
+        $this->assertSame('super_admin', $manager->context()?->role);
+        $this->assertSame($company->db_name, $manager->context()?->dbName);
+        $this->assertSame(
+            $manager->tenantDatabasePath($company->db_name),
+            config('database.connections.tenant.database'),
+        );
+        $this->assertSame($employeeId, Employee::query()->find($employeeId)?->getKey());
+
+        $manager->reset();
+
+        $this->assertSame('central', DB::getDefaultConnection());
+        $this->assertNull($manager->context());
+        $this->assertNull($manager->connectedCompany());
+    }
+
     public function test_connection_is_not_switched_when_tenancy_disabled(): void
     {
         $manager = app(TenantManager::class);

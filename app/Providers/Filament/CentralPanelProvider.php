@@ -4,8 +4,11 @@ namespace App\Providers\Filament;
 
 use App\Filament\Auth\Login;
 use App\Filament\Central\Pages\CentralDashboard;
+use App\Filament\Central\Pages\CentralExpedientePage;
+use App\Filament\Central\Pages\CentralReportsPage;
 use App\Filament\Central\Pages\ChangePassword;
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\ResolveCentralTenant;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -35,10 +38,17 @@ class CentralPanelProvider extends PanelProvider
             ])
             ->navigationGroups([
                 NavigationGroup::make('Catálogo'),
+                NavigationGroup::make('Operación'),
+                NavigationGroup::make('Catálogos'),
+                NavigationGroup::make('Reportes'),
+                NavigationGroup::make('Documentos'),
+                NavigationGroup::make('Sistema'),
             ])
             ->discoverResources(in: app_path('Filament/Central/Resources'), for: 'App\Filament\Central\Resources')
             ->pages([
                 CentralDashboard::class,
+                CentralReportsPage::class,
+                CentralExpedientePage::class,
                 ChangePassword::class,
             ])
             ->middleware([
@@ -55,6 +65,7 @@ class CentralPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
                 EnsurePasswordChanged::class,
+                ResolveCentralTenant::class,
             ], isPersistent: true);
     }
 }

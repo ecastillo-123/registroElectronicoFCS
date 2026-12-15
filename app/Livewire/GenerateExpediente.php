@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Services\ExpedienteBuilder;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class GenerateExpediente extends Component
@@ -22,6 +23,8 @@ class GenerateExpediente extends Component
 
     public ?array $report = null;
 
+    public string $pdfRouteName = 'admin.expediente.pdf';
+
     public function mount(): void
     {
         $this->start_date = now()->startOfMonth()->toDateString();
@@ -31,7 +34,10 @@ class GenerateExpediente extends Component
     protected function rules(): array
     {
         return [
-            'employee_id' => 'required|exists:employees,id',
+            'employee_id' => [
+                'required',
+                Rule::exists((string) config('tenancy.tenant_connection', 'tenant').'.employees', 'id'),
+            ],
             'start_date' => 'required|date',
             'end_date' => 'required|date|after_or_equal:start_date',
         ];
@@ -79,7 +85,7 @@ class GenerateExpediente extends Component
             Carbon::parse($this->end_date),
         );
 
-        $report['pdf_url'] = route('admin.expediente.pdf', [
+        $report['pdf_url'] = route($this->pdfRouteName, [
             'employee_id' => $employee->id,
             'from' => $report['start_date'],
             'to' => $report['end_date'],

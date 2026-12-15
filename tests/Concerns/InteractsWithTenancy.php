@@ -191,11 +191,12 @@ trait InteractsWithTenancy
         $admin = Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
         $revisor = Role::firstOrCreate(['name' => 'revisor', 'guard_name' => 'web']);
         $consulta = Role::firstOrCreate(['name' => 'consulta', 'guard_name' => 'web']);
-        Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
+        $superAdmin = Role::firstOrCreate(['name' => 'super_admin', 'guard_name' => 'web']);
 
         $admin->syncPermissions($permisos);
         $revisor->syncPermissions(['ver_checadas', 'validar_checadas', 'gestionar_incidencias', 'gestionar_correcciones', 'ver_reportes']);
         $consulta->syncPermissions(['ver_checadas']);
+        $superAdmin->syncPermissions($permisos);
     }
 
     private function deleteDirectory(string $directory): void

@@ -21,7 +21,7 @@
                 <span class="socap-panel-mark">01</span>
             </div>
 
-            <form method="GET" action="{{ route('admin.reportes.generar') }}" id="reportes-form">
+            <form method="GET" action="{{ $generarUrl }}" id="reportes-form">
                 <div style="display:grid;gap:1rem;grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) minmax(0,1fr);align-items:end;">
                     <div class="socap-field">
                         <label for="reporte-tipo">Reporte</label>

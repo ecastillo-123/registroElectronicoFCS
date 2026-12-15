@@ -2,21 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Document;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DocumentoPdfController extends Controller
 {
-    /**
-     * Lista blanca de documentos disponibles en el panel.
-     *
-     * @var array<string, array{archivo: string, nombre: string}>
-     */
-    private const DOCUMENTOS = [
-        'aviso-privacidad' => ['archivo' => 'avisoprivacidad.pdf', 'nombre' => 'aviso-de-privacidad.pdf'],
-        'manual-institucional' => ['archivo' => 'ManualInstitucional.pdf', 'nombre' => 'manual-institucional.pdf'],
-        'convenio-acuse-individual' => ['archivo' => 'ConvenioAcuseIndividual.pdf', 'nombre' => 'convenio-acuse-individual.pdf'],
-    ];
-
     public function descargar(string $documento): BinaryFileResponse
     {
         $doc = $this->documento($documento);
@@ -41,13 +31,17 @@ class DocumentoPdfController extends Controller
      */
     private function documento(string $documento): array
     {
-        abort_unless(isset(self::DOCUMENTOS[$documento]), 404, 'Documento no encontrado.');
+        $record = Document::query()
+            ->where('clave', $documento)
+            ->where('activo', true)
+            ->first();
 
-        $config = self::DOCUMENTOS[$documento];
-        $ruta = base_path($config['archivo']);
+        abort_if($record === null, 404, 'Documento no encontrado.');
 
-        abort_unless(is_file($ruta), 404, 'No se encontró el documento.');
+        $ruta = $record->archivoAbsoluto();
 
-        return ['ruta' => $ruta, 'nombre' => $config['nombre']];
+        abort_if($ruta === null || ! is_file($ruta), 404, 'No se encontró el documento.');
+
+        return ['ruta' => $ruta, 'nombre' => $record->nombreDescarga()];
     }
 }

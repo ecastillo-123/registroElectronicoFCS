@@ -26,3 +26,17 @@ Route::middleware(['auth', 'password.changed', 'tenant.resolve'])->group(functio
     Route::get('/admin/reportes/generar', [ReportController::class, 'generar'])
         ->name('admin.reportes.generar');
 });
+
+Route::middleware(['auth', 'password.changed', 'central.resolve'])->prefix('central')->group(function () {
+    Route::get('/reportes/generar', [ReportController::class, 'generar'])
+        ->name('central.reportes.generar');
+
+    Route::get('/expediente/pdf', [ExpedientePdfController::class, 'show'])
+        ->name('central.expediente.pdf');
+
+    Route::get('/documentos/{documento}/ver', [DocumentoPdfController::class, 'ver'])
+        ->name('central.documentos.ver');
+
+    Route::get('/documentos/{documento}/descargar', [DocumentoPdfController::class, 'descargar'])
+        ->name('central.documentos.descargar');
+});

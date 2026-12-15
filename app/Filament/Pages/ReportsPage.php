@@ -48,6 +48,7 @@ class ReportsPage extends Page
                     'label' => trim("{$employee->numero_empleado} — {$employee->nombre_completo}"),
                 ])
                 ->all(),
+            'generarUrl' => route('admin.reportes.generar'),
         ];
     }
 }
